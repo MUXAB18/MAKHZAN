@@ -1,0 +1,33 @@
+{
+  "name": "@makhzan/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Makhzan mobile app (buyers and suppliers) - Expo Router",
+  "main": "expo-router/entry",
+  "scripts": {
+    "dev": "expo start",
+    "start": "expo start",
+    "ios": "expo start --ios",
+    "android": "expo start --android",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "export:check": "expo export --platform ios --output-dir .expo/export-check"
+  },
+  "dependencies": {
+    "@makhzan/shared": "workspace:*",
+    "expo": "~58.0.23",
+    "expo-constants": "~58.0.15",
+    "expo-linking": "~58.0.16",
+    "expo-router": "~58.0.30",
+    "expo-status-bar": "~58.0.4",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.30.1"
+  },
+  "devDependencies": {
+    "@makhzan/config": "workspace:*",
+    "@types/react": "~19.3.0",
+    "typescript": "~6.0.3"
+  }
+}

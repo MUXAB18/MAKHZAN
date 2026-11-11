@@ -1,0 +1,34 @@
+{
+  "name": "makhzan",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Makhzan - B2B agricultural export trading platform",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:generate": "pnpm --filter @makhzan/database generate",
+    "db:migrate": "pnpm --filter @makhzan/database migrate:dev",
+    "db:deploy": "pnpm --filter @makhzan/database migrate:deploy",
+    "db:seed": "pnpm --filter @makhzan/database seed",
+    "db:studio": "pnpm --filter @makhzan/database studio"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@makhzan/config": "workspace:*",
+    "eslint": "^9.39.5",
+    "globals": "^16.0.0",
+    "prettier": "^3.9.10",
+    "turbo": "^2.11.10",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.72.2"
+  }
+}

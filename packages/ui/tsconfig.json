@@ -1,0 +1,8 @@
+{
+  "extends": "@makhzan/config/tsconfig/react-library.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "include": ["src"]
+}

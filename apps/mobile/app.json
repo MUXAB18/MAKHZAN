@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Makhzan",
+    "slug": "makhzan",
+    "scheme": "makhzan",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": { "supportsTablet": false },
+    "android": {},
+    "plugins": ["expo-router"],
+    "experiments": { "typedRoutes": true }
+  }
+}

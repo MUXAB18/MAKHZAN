@@ -1,0 +1,10 @@
+{
+  "extends": "@makhzan/config/tsconfig/nestjs.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "outDir": "dist",
+    "rootDir": "src"
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
+}

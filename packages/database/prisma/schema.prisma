@@ -1,0 +1,30 @@
+// The ONE Prisma schema for Makhzan. No application may define its own.
+// Connection URL is configured in ../prisma.config.ts (Prisma 7).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Append-only record of important business operations.
+/// `actorId` intentionally has no foreign key yet: the User model arrives with the auth phase,
+/// at which point a relation and migration will be added.
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
