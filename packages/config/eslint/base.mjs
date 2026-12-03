@@ -1,6 +1,10 @@
 import js from '@eslint/js';
+import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import { boundaryConfigs } from './boundaries.mjs';
+
+const REACT_FILES = ['apps/{web,admin,buyer,supplier}/**/*.{ts,tsx}', 'packages/{ui,mobile-core}/**/*.{ts,tsx}'];
 
 /** Shared flat ESLint config. Individual packages inherit it from the repo root. */
 export const baseConfig = tseslint.config(
@@ -25,9 +29,14 @@ export const baseConfig = tseslint.config(
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', ignoreRestSiblings: true },
+      ],
     },
   },
+  { ...reactHooks.configs.flat.recommended, files: REACT_FILES },
+  ...boundaryConfigs,
   {
     // NestJS DI relies on runtime class references for emitDecoratorMetadata,
     // so constructor-parameter imports must stay value imports.

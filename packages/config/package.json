@@ -2,13 +2,15 @@
   "name": "@makhzan/config",
   "version": "0.0.0",
   "private": true,
-  "description": "Shared TypeScript and ESLint configuration",
+  "description": "Shared TypeScript, ESLint and Prettier configuration",
   "exports": {
     "./eslint": "./eslint/base.mjs",
+    "./prettier": "./prettier/index.mjs",
     "./tsconfig/*": "./tsconfig/*"
   },
   "dependencies": {
     "@eslint/js": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^16.0.0",
     "typescript-eslint": "^8.72.2"
   },

@@ -16,10 +16,17 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @makhzan/database generate",
+    "db:validate": "pnpm --filter @makhzan/database validate",
     "db:migrate": "pnpm --filter @makhzan/database migrate:dev",
+    "db:migrate:create": "pnpm --filter @makhzan/database migrate:create",
     "db:deploy": "pnpm --filter @makhzan/database migrate:deploy",
+    "db:status": "pnpm --filter @makhzan/database migrate:status",
     "db:seed": "pnpm --filter @makhzan/database seed",
-    "db:studio": "pnpm --filter @makhzan/database studio"
+    "db:seed:reference": "pnpm --filter @makhzan/database seed:reference",
+    "db:reset": "pnpm --filter @makhzan/database reset",
+    "db:studio": "pnpm --filter @makhzan/database studio",
+    "check:workspace": "node scripts/check-workspace.mjs",
+    "e2e:auth": "node scripts/e2e-auth.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -30,5 +37,6 @@
     "turbo": "^2.11.10",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.72.2"
-  }
+  },
+  "prettier": "@makhzan/config/prettier"
 }
