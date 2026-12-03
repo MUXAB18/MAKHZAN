@@ -1,0 +1,19 @@
+// Shared React Native code for the Makhzan Expo apps (Buyer, Supplier). Each app is a thin shell:
+// its route files re-export the screens below and its root layout calls `setAppConfig`.
+export { setAppConfig, getAppConfig, type MobileAppConfig } from './config/app-config';
+
+export { default as RootLayout } from './screens/root-layout';
+export { default as EntryScreen } from './screens/entry';
+
+export { default as AuthLayout } from './screens/auth/auth-layout';
+export { default as WelcomeScreen } from './screens/auth/welcome';
+export { default as LoginScreen } from './screens/auth/login';
+export { default as RegisterScreen } from './screens/auth/register';
+export { default as VerifyEmailScreen } from './screens/auth/verify-email';
+export { default as ForgotPasswordScreen } from './screens/auth/forgot-password';
+export { default as ResetPasswordScreen } from './screens/auth/reset-password';
+
+export { default as AppLayout } from './screens/app/app-layout';
+export { default as HomeScreen } from './screens/app/index';
+export { default as CreateBusinessScreen } from './screens/app/create-business';
+export { default as SelectBusinessScreen } from './screens/app/select-business';

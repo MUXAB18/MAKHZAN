@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Makhzan Buyer",
+    "slug": "makhzan-buyer",
+    "scheme": "makhzan-buyer",
+    "version": "0.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.makhzan.buyer"
+    },
+    "android": {
+      "package": "com.makhzan.buyer"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
