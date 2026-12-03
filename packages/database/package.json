@@ -17,10 +17,16 @@
     "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
     "typecheck": "prisma generate && tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
+    "test": "vitest run",
+    "validate": "prisma validate",
+    "schema:format": "prisma format",
     "migrate:dev": "prisma migrate dev",
+    "migrate:create": "prisma migrate dev --create-only",
     "migrate:deploy": "prisma migrate deploy",
     "migrate:status": "prisma migrate status",
+    "reset": "node scripts/assert-local-dev.mjs && prisma migrate reset --force && prisma db seed",
     "seed": "prisma db seed",
+    "seed:reference": "tsx prisma/seed.ts --reference-only",
     "studio": "prisma studio"
   },
   "dependencies": {
@@ -35,6 +41,7 @@
     "dotenv": "^18.0.10",
     "prisma": "7.10.1",
     "tsx": "^4.23.15",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.0"
   }
 }

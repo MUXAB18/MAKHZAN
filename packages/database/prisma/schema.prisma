@@ -1,5 +1,14 @@
 // The ONE Prisma schema for Makhzan. No application may define its own.
 // Connection URL is configured in ../prisma.config.ts (Prisma 7).
+//
+// Conventions
+//  - ids: UUID v7 (time-ordered); timestamps: timestamptz(3) with explicit createdAt/updatedAt
+//  - tables: snake_case plural via @@map; enums: snake_case via @@map
+//  - money: Decimal(18,2) (plus an explicit ISO currency where a model stores it)
+//  - deletion: users and businesses are soft-deleted (deletedAt). Foreign keys default to
+//    Restrict; Cascade only for rows that cannot exist without their parent; SetNull for
+//    optional "who did it" references so history survives account removal.
+//  - extra CHECK constraints live in the migration SQL (see docs/DATABASE.md).
 
 generator client {
   provider     = "prisma-client"
@@ -11,18 +20,422 @@ datasource db {
   provider = "postgresql"
 }
 
-/// Append-only record of important business operations.
-/// `actorId` intentionally has no foreign key yet: the User model arrives with the auth phase,
-/// at which point a relation and migration will be added.
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum UserStatus {
+  PENDING_VERIFICATION
+  ACTIVE
+  SUSPENDED
+  DISABLED
+
+  @@map("user_status")
+}
+
+/// Which kind of application a session was created from. Buyers/suppliers may use MOBILE or WEB (the
+/// customer web app); staff (any non-buyer/supplier role) may only use ADMIN (the web admin console).
+enum ClientType {
+  MOBILE
+  WEB
+  ADMIN
+
+  @@map("client_type")
+}
+
+/// Verification workflow of a business (see docs/API.md). Only an administrator can move it to
+/// UNDER_REVIEW / VERIFIED / REJECTED / SUSPENDED; owners/admins of the business can only submit it.
+enum BusinessStatus {
+  NOT_SUBMITTED
+  PENDING_REVIEW
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+  SUSPENDED
+
+  @@map("business_status")
+}
+
+/// Which side of the market a business trades on. BOTH requires both profiles to be completed separately.
+enum BusinessType {
+  BUYER
+  SUPPLIER
+  BOTH
+
+  @@map("business_type")
+}
+
+/// INVITED: invitation sent, not accepted (no access yet). ACTIVE: full member. SUSPENDED: access paused.
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+
+  @@map("membership_status")
+}
+
+enum BusinessMemberRole {
+  OWNER
+  ADMIN
+  MEMBER
+
+  @@map("business_member_role")
+}
+
+enum DocumentType {
+  BUSINESS_REGISTRATION
+  TAX_CERTIFICATE
+  EXPORT_LICENSE
+  IMPORT_LICENSE
+  PHYTOSANITARY_CERTIFICATE
+  QUALITY_CERTIFICATE
+  BANK_LETTER
+  OTHER
+
+  @@map("document_type")
+}
+
+enum DocumentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+
+  @@map("document_status")
+}
+
+// ─────────────────────── Identity & access (RBAC) ───────────────────────
+
+/// A person who can sign in. Emails are stored lower-case (enforced by a CHECK constraint) and stay
+/// reserved after soft delete. `passwordHash` is an Argon2id hash (never the password); it is null for
+/// accounts that cannot sign in with a password (e.g. development seed users).
+/// Only ACTIVE users may authenticate; PENDING_VERIFICATION users must verify their email first.
+model User {
+  id                String     @id @default(uuid(7)) @db.Uuid
+  email             String     @unique
+  phone             String?
+  fullName          String
+  passwordHash      String?
+  passwordChangedAt DateTime?  @db.Timestamptz(3)
+  status            UserStatus @default(PENDING_VERIFICATION)
+  emailVerifiedAt   DateTime?  @db.Timestamptz(3)
+  lastLoginAt       DateTime?  @db.Timestamptz(3)
+  deletedAt         DateTime?  @db.Timestamptz(3)
+  createdAt         DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime   @updatedAt @db.Timestamptz(3)
+
+  roles                   UserRole[]               @relation("UserRoleUser")
+  rolesAssigned           UserRole[]               @relation("UserRoleAssignedBy")
+  memberships             BusinessMember[]
+  businessesReviewed      Business[]               @relation("BusinessReviewedBy")
+  invitationsSent         BusinessMember[]         @relation("MemberInvitedBy")
+  documentsUploaded       BusinessDocument[]       @relation("DocumentUploadedBy")
+  documentsReviewed       BusinessDocument[]       @relation("DocumentReviewedBy")
+  auditLogs               AuditLog[]
+  refreshTokens           RefreshToken[]
+  emailVerificationTokens EmailVerificationToken[]
+  passwordResetTokens     PasswordResetToken[]
+
+  @@index([status])
+  @@index([deletedAt])
+  @@map("users")
+}
+
+/// Named set of permissions, e.g. BUYER, SUPPLIER, ADMIN. System roles are seeded and not user-editable.
+model Role {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  key         String   @unique
+  name        String
+  description String?
+  isSystem    Boolean  @default(false)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  users       UserRole[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+/// A single capability, keyed `resource:action` (e.g. `business:verify`).
+model Permission {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  key         String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+/// Join: which permissions a role grants.
+model RolePermission {
+  roleId       String   @db.Uuid
+  permissionId String   @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+/// Join: which roles a user holds. A role in use cannot be deleted.
+model UserRole {
+  userId       String   @db.Uuid
+  roleId       String   @db.Uuid
+  assignedById String?  @db.Uuid
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  user       User  @relation("UserRoleUser", fields: [userId], references: [id], onDelete: Cascade)
+  role       Role  @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  assignedBy User? @relation("UserRoleAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+// ───────────────────────────── Authentication ─────────────────────────────
+//
+// All secrets below are stored only as SHA-256 hashes of high-entropy random tokens; the plain
+// value is shown to the client/emailed exactly once and cannot be recovered from the database.
+// Rows are ephemeral and cascade with their user.
+
+/// One refresh token per row. Tokens that belong to the same login share a `familyId`; each use
+/// rotates the token (old row gets `usedAt`, a new row is created). Presenting a token that was
+/// already used or revoked is treated as theft: the whole family is revoked.
+model RefreshToken {
+  id            String     @id @default(uuid(7)) @db.Uuid
+  userId        String     @db.Uuid
+  familyId      String     @db.Uuid
+  /// Fixed for the lifetime of the session family; re-checked against the user's roles on every use.
+  clientType    ClientType
+  tokenHash     String     @unique
+  expiresAt     DateTime   @db.Timestamptz(3)
+  usedAt        DateTime?  @db.Timestamptz(3)
+  revokedAt     DateTime?  @db.Timestamptz(3)
+  /// logout | reuse_detected | password_reset | account_status
+  revokedReason String?
+  ipAddress     String?
+  userAgent     String?
+  createdAt     DateTime   @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+/// Single-use token emailed to verify ownership of an address.
+model EmailVerificationToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("email_verification_tokens")
+}
+
+/// Single-use token emailed to reset a forgotten password.
+model PasswordResetToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
+}
+
+// ───────────────────────────── Businesses ─────────────────────────────
+
+/// A trading company (buyer and/or supplier). Which side it is on is defined by its profile(s).
+model Business {
+  id                 String         @id @default(uuid(7)) @db.Uuid
+  legalName          String
+  tradeName          String?
+  /// ISO 3166-1 alpha-2, upper-case.
+  country            String         @db.Char(2)
+  city               String?
+  addressLine        String?
+  registrationNumber String?
+  taxNumber          String?
+  email              String?
+  phone              String?
+  website            String?
+  type               BusinessType
+  status             BusinessStatus @default(NOT_SUBMITTED)
+  /// When the owner last submitted the business for review.
+  submittedAt        DateTime?      @db.Timestamptz(3)
+  /// When an administrator last decided (approve / reject / suspend) and who.
+  reviewedAt         DateTime?      @db.Timestamptz(3)
+  reviewedById       String?        @db.Uuid
+  /// Required whenever status is REJECTED or SUSPENDED; cleared on approval.
+  rejectionReason    String?
+  deletedAt          DateTime?      @db.Timestamptz(3)
+  createdAt          DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime       @updatedAt @db.Timestamptz(3)
+
+  reviewedBy      User?              @relation("BusinessReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  members         BusinessMember[]
+  buyerProfile    BuyerProfile?
+  supplierProfile SupplierProfile?
+  documents       BusinessDocument[]
+  auditLogs       AuditLog[]
+
+  /// One registration number per country (NULLs are not considered equal, so unregistered rows are allowed).
+  @@unique([country, registrationNumber])
+  @@index([status])
+  @@index([type, status])
+  @@index([country])
+  @@index([legalName])
+  @@index([deletedAt])
+  @@map("businesses")
+}
+
+/// Membership of a user in a business. Deleting a business removes memberships; users are never hard-deleted while members.
+model BusinessMember {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  businessId  String             @db.Uuid
+  userId      String             @db.Uuid
+  role        BusinessMemberRole @default(MEMBER)
+  status      MembershipStatus   @default(ACTIVE)
+  invitedById String?            @db.Uuid
+  /// Set when the membership becomes ACTIVE (immediately for the creator, on acceptance for invitees).
+  joinedAt    DateTime?          @db.Timestamptz(3)
+  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime           @updatedAt @db.Timestamptz(3)
+
+  business  Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  invitedBy User?    @relation("MemberInvitedBy", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@unique([businessId, userId])
+  @@index([userId, status])
+  @@index([businessId, status])
+  @@index([invitedById])
+  @@map("business_members")
+}
+
+/// Buyer-side details of a business (1:1).
+model BuyerProfile {
+  id                    String   @id @default(uuid(7)) @db.Uuid
+  businessId            String   @unique @db.Uuid
+  importLicenseNumber   String?
+  /// ISO 3166-1 alpha-2 codes of the countries goods are imported into.
+  destinationCountries  String[]
+  /// Free-text commodity names until the product catalogue exists (a later phase will link categories).
+  preferredCommodities  String[] @default([])
+  /// Expected purchase volume per month, in metric tonnes.
+  monthlyPurchaseVolume Decimal? @db.Decimal(14, 2)
+  purchaseRequirements  String?
+  preferredCurrency     String   @default("USD") @db.Char(3)
+  /// Legacy (money, per year). Not exposed by the API; kept so no existing data is lost.
+  annualPurchaseVolume  Decimal? @db.Decimal(18, 2)
+  createdAt             DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime @updatedAt @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("buyer_profiles")
+}
+
+/// Supplier/exporter-side details of a business (1:1).
+model SupplierProfile {
+  id                    String   @id @default(uuid(7)) @db.Uuid
+  businessId            String   @unique @db.Uuid
+  exportLicenseNumber   String?
+  yearEstablished       Int?
+  /// Years of export experience.
+  exportExperienceYears Int?
+  availableCommodities  String[] @default([])
+  /// Supply capacity per month, in metric tonnes.
+  monthlySupplyCapacity Decimal? @db.Decimal(14, 2)
+  /// Free-text certification names (e.g. GlobalG.A.P.); verified documents live in business_documents.
+  certifications        String[] @default([])
+  /// Legacy (tonnes per year). Not exposed by the API; kept so no existing data is lost.
+  annualCapacityTonnes  Decimal? @db.Decimal(14, 2)
+  /// ISO 3166-1 alpha-2 codes the supplier exports to / is willing to supply.
+  operatingMarkets      String[]
+  minimumOrderValue     Decimal? @db.Decimal(18, 2)
+  currency              String   @default("USD") @db.Char(3)
+  createdAt             DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime @updatedAt @db.Timestamptz(3)
+
+  business Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("supplier_profiles")
+}
+
+/// Compliance/KYC document metadata. The file itself lives in object storage (referenced by `storageKey`).
+/// Documents are retained: a business with documents cannot be hard-deleted.
+model BusinessDocument {
+  id              String         @id @default(uuid(7)) @db.Uuid
+  businessId      String         @db.Uuid
+  type            DocumentType
+  status          DocumentStatus @default(PENDING)
+  storageKey      String         @unique
+  fileName        String
+  mimeType        String
+  sizeBytes       Int
+  checksumSha256  String?
+  issuedAt        DateTime?      @db.Timestamptz(3)
+  expiresAt       DateTime?      @db.Timestamptz(3)
+  uploadedById    String         @db.Uuid
+  reviewedById    String?        @db.Uuid
+  reviewedAt      DateTime?      @db.Timestamptz(3)
+  rejectionReason String?
+  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
+
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Restrict)
+  uploadedBy User     @relation("DocumentUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+  reviewedBy User?    @relation("DocumentReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([businessId, type])
+  @@index([status])
+  @@index([expiresAt])
+  @@index([uploadedById])
+  @@index([reviewedById])
+  @@map("business_documents")
+}
+
+// ───────────────────────────── Audit ─────────────────────────────
+
+/// Append-only record of important business operations. `actorId` is cleared (not deleted) if the user is removed.
 model AuditLog {
   id         String   @id @default(uuid(7)) @db.Uuid
   actorId    String?  @db.Uuid
+  /// The business the event belongs to (if any), for per-business history.
+  businessId String?  @db.Uuid
   action     String
   entityType String
   entityId   String
   metadata   Json?
+  ipAddress  String?
   createdAt  DateTime @default(now()) @db.Timestamptz(3)
 
+  actor    User?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  business Business? @relation(fields: [businessId], references: [id], onDelete: SetNull)
+
+  @@index([businessId, createdAt])
   @@index([entityType, entityId])
   @@index([actorId])
   @@index([createdAt])

@@ -1,18 +1,47 @@
+import { config } from 'dotenv';
+import path from 'node:path';
 import { createPrismaClient } from '../src/client';
+import { seedDevData } from './seed/dev-data';
+import { seedReferenceData } from './seed/reference-data';
+
+// Repo-root .env (absent in CI/production, where variables come from the platform).
+config({ path: path.resolve(__dirname, '../../../.env'), quiet: true });
+
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
 
 /**
- * Seed entry point. Phase 1 has no reference data to seed (no business models exist yet);
- * this verifies the seed pipeline can reach the database. Reference-data seeding is added
- * together with the models that need it.
+ * Usage:
+ *   pnpm db:seed             reference data + sample development data (local DB only)
+ *   pnpm db:seed:reference   reference data only (the only mode permitted outside local dev)
  */
 async function main() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error('DATABASE_URL is not set');
 
+  const referenceOnly = process.argv.includes('--reference-only');
+
+  if (!referenceOnly) {
+    const host = new URL(url).hostname;
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error(
+        'Refusing to seed development data: NODE_ENV=production. Use db:seed:reference.',
+      );
+    }
+    if (!LOCAL_HOSTS.has(host)) {
+      throw new Error(
+        `Refusing to seed development data into non-local database host "${host}". Use db:seed:reference.`,
+      );
+    }
+  }
+
   const prisma = createPrismaClient(url);
   try {
-    await prisma.$queryRaw`SELECT 1`;
-    console.log('Seed: database reachable. Nothing to seed in this phase.');
+    await seedReferenceData(prisma);
+    console.log('Seeded reference data (roles, permissions).');
+    if (!referenceOnly) {
+      await seedDevData(prisma);
+      console.log('Seeded development sample data.');
+    }
   } finally {
     await prisma.$disconnect();
   }
