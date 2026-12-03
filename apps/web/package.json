@@ -2,7 +2,7 @@
   "name": "@makhzan/web",
   "version": "0.0.0",
   "private": true,
-  "description": "Public web app for buyers and suppliers",
+  "description": "Public marketing website (also proxies /admin to the admin app)",
   "scripts": {
     "dev": "next dev --port 3000",
     "build": "next build",
@@ -11,12 +11,13 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@makhzan/api-client": "workspace:*",
     "@makhzan/shared": "workspace:*",
     "@makhzan/ui": "workspace:*",
+    "@makhzan/validators": "workspace:*",
     "next": "^16.4.6",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@makhzan/config": "workspace:*",
