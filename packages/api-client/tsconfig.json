@@ -1,9 +1,6 @@
 {
   "extends": "@makhzan/config/tsconfig/library.json",
-  "compilerOptions": {
-    "lib": ["ES2022", "DOM"],
-    "outDir": "dist",
-    "rootDir": "src"
-  },
-  "include": ["src"]
+  "compilerOptions": { "lib": ["ES2022", "DOM"], "outDir": "dist", "rootDir": "src" },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
 }
