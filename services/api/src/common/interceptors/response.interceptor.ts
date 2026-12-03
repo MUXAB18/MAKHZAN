@@ -4,7 +4,12 @@ import {
   type ExecutionContext,
   type NestInterceptor,
 } from '@nestjs/common';
-import type { ApiSuccessResponse, PaginationMeta } from '@makhzan/shared';
+import {
+  buildPaginationMeta,
+  type ApiSuccessResponse,
+  type PageParams,
+  type PaginationMeta,
+} from '@makhzan/shared';
 import { map, type Observable } from 'rxjs';
 
 /**
@@ -16,6 +21,11 @@ export class Paginated<T> {
     public readonly items: T[],
     public readonly meta: PaginationMeta,
   ) {}
+
+  /** Builds a paginated result from a page of rows, the total row count and the request's page params. */
+  static of<T>(items: T[], totalItems: number, params: PageParams): Paginated<T> {
+    return new Paginated(items, buildPaginationMeta(totalItems, params));
+  }
 }
 
 /** Wraps every successful response in the standard `{ success, data, meta? }` envelope. */

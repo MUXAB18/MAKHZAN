@@ -6,6 +6,7 @@ import {
   type ArgumentsHost,
   type ExceptionFilter,
 } from '@nestjs/common';
+import { Prisma } from '@makhzan/database';
 import type { ApiErrorResponse } from '@makhzan/shared';
 import type { Request, Response } from 'express';
 
@@ -73,10 +74,50 @@ export class AllExceptionsFilter implements ExceptionFilter {
       };
     }
 
+    const database = this.normalizePrismaError(exception);
+    if (database) return database;
+
     // Unknown errors: never leak internals to clients.
     return {
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       error: { code: 'INTERNAL_ERROR', message: 'Internal server error' },
     };
+  }
+
+  /** Translates well-known database failures into safe, stable API errors. */
+  private normalizePrismaError(
+    exception: unknown,
+  ): { status: number; error: ApiErrorResponse['error'] } | null {
+    if (exception instanceof Prisma.PrismaClientKnownRequestError) {
+      switch (exception.code) {
+        case 'P2002':
+          return {
+            status: HttpStatus.CONFLICT,
+            error: { code: 'ALREADY_EXISTS', message: 'A record with these values already exists' },
+          };
+        case 'P2003':
+          return {
+            status: HttpStatus.CONFLICT,
+            error: {
+              code: 'RELATED_RECORDS_CONFLICT',
+              message: 'The operation conflicts with related records',
+            },
+          };
+        case 'P2025':
+          return {
+            status: HttpStatus.NOT_FOUND,
+            error: { code: 'NOT_FOUND', message: 'Record not found' },
+          };
+        default:
+          return null;
+      }
+    }
+    if (exception instanceof Prisma.PrismaClientInitializationError) {
+      return {
+        status: HttpStatus.SERVICE_UNAVAILABLE,
+        error: { code: 'DATABASE_UNAVAILABLE', message: 'The database is temporarily unavailable' },
+      };
+    }
+    return null;
   }
 }
