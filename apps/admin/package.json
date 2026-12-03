@@ -8,24 +8,33 @@
     "build": "next build",
     "start": "next start --port 3001",
     "typecheck": "next typegen && tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "vitest run"
   },
   "dependencies": {
+    "@hookform/resolvers": "^7.0.5",
     "@makhzan/api-client": "workspace:*",
     "@makhzan/shared": "workspace:*",
     "@makhzan/ui": "workspace:*",
+    "@makhzan/validators": "workspace:*",
     "next": "^16.4.6",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0"
+    "react-dom": "^19.2.0",
+    "react-hook-form": "^7.91.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@makhzan/config": "workspace:*",
     "@tailwindcss/postcss": "^4.3.5",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.9",
     "@types/node": "^22.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "jsdom": "^31.0.0",
     "postcss": "^8.5.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "~5.9.3"
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.0"
   }
 }

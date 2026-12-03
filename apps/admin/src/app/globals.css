@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* Brand, logo-palette and status tokens plus the .hatch utility, generated from @makhzan/shared by @makhzan/ui. */
+@import '@makhzan/ui/theme.css';
 
 /* Tailwind must also scan the shared UI package for class names. */
 @source '../../../../packages/ui/src';
