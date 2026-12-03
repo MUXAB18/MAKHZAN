@@ -10,21 +10,21 @@ pnpm workspaces · Turborepo · TypeScript (strict) · NestJS · PostgreSQL + Pr
 
 ## Layout
 
-| Path                  | Package               | Responsibility                                   |
-| --------------------- | --------------------- | ------------------------------------------------ |
-| `apps/buyer`          | `@makhzan/buyer`      | Expo app for buyers (thin shell over mobile-core) |
-| `apps/supplier`       | `@makhzan/supplier`   | Expo app for suppliers (thin shell over mobile-core) |
-| `packages/mobile-core`| `@makhzan/mobile-core`| Shared React Native code for the Buyer and Supplier apps |
-| `apps/web`            | `@makhzan/web`        | Public marketing website (also proxies `/admin`) |
-| `apps/admin`          | `@makhzan/admin`      | Web-only admin console, served at `<domain>/admin` |
-| `services/api`        | `@makhzan/api`        | NestJS REST API – owns all business logic        |
-| `packages/database`   | `@makhzan/database`   | The only Prisma schema, migrations, seed, client |
-| `packages/shared`     | `@makhzan/shared`     | Shared types and constants                       |
-| `packages/validators` | `@makhzan/validators` | Shared Zod schemas                               |
-| `packages/api-client` | `@makhzan/api-client` | Typed HTTP client for the API                    |
-| `packages/ui`         | `@makhzan/ui`         | Shared React UI for web and admin                |
-| `packages/config`     | `@makhzan/config`     | tsconfig, ESLint and Prettier presets            |
-| `docs/`               |                       | Architecture and development documentation       |
+| Path                   | Package                | Responsibility                                           |
+| ---------------------- | ---------------------- | -------------------------------------------------------- |
+| `apps/buyer`           | `@makhzan/buyer`       | Expo app for buyers (thin shell over mobile-core)        |
+| `apps/supplier`        | `@makhzan/supplier`    | Expo app for suppliers (thin shell over mobile-core)     |
+| `packages/mobile-core` | `@makhzan/mobile-core` | Shared React Native code for the Buyer and Supplier apps |
+| `apps/web`             | `@makhzan/web`         | Public marketing website (also proxies `/admin`)         |
+| `apps/admin`           | `@makhzan/admin`       | Web-only admin console, served at `<domain>/admin`       |
+| `services/api`         | `@makhzan/api`         | NestJS REST API – owns all business logic                |
+| `packages/database`    | `@makhzan/database`    | The only Prisma schema, migrations, seed, client         |
+| `packages/shared`      | `@makhzan/shared`      | Shared types and constants                               |
+| `packages/validators`  | `@makhzan/validators`  | Shared Zod schemas                                       |
+| `packages/api-client`  | `@makhzan/api-client`  | Typed HTTP client for the API                            |
+| `packages/ui`          | `@makhzan/ui`          | Shared React UI for web and admin                        |
+| `packages/config`      | `@makhzan/config`      | tsconfig, ESLint and Prettier presets                    |
+| `docs/`                |                        | Architecture and development documentation               |
 
 ## Getting started
 

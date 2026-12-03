@@ -4,31 +4,19 @@
     {
       "name": "api",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "--filter",
-        "@makhzan/api",
-        "dev"
-      ],
+      "runtimeArgs": ["--filter", "@makhzan/api", "dev"],
       "port": 4000
     },
     {
       "name": "admin",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "--filter",
-        "@makhzan/admin",
-        "dev"
-      ],
+      "runtimeArgs": ["--filter", "@makhzan/admin", "dev"],
       "port": 3001
     },
     {
       "name": "web",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "--filter",
-        "@makhzan/web",
-        "dev"
-      ],
+      "runtimeArgs": ["--filter", "@makhzan/web", "dev"],
       "port": 3000
     },
     {

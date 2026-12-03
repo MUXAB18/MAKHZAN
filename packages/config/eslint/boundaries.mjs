@@ -52,7 +52,8 @@ export const boundaryConfigs = [
   area(['apps/web/**/*.{ts,tsx}', 'apps/admin/**/*.{ts,tsx}'], DATABASE, BACKEND, NATIVE),
   area(
     ['apps/{buyer,supplier}/**/*.{ts,tsx}', 'packages/mobile-core/**/*.{ts,tsx}'],
-    DATABASE, BACKEND,
+    DATABASE,
+    BACKEND,
     WEB_UI,
     WEB_FRAMEWORK,
   ),

@@ -63,7 +63,8 @@ export default function CreateBusinessScreen() {
     <Screen scroll>
       <AppText variant="title">Set up your business</AppText>
       <AppText muted>
-        Makhzan works with businesses. This will be your {role === 'BUYER' ? 'buying' : 'selling'} business; you can belong to several and add more later.
+        Makhzan works with businesses. This will be your {role === 'BUYER' ? 'buying' : 'selling'}{' '}
+        business; you can belong to several and add more later.
       </AppText>
 
       {invitations.length > 0 ? (

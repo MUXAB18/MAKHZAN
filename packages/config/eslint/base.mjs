@@ -4,7 +4,10 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import { boundaryConfigs } from './boundaries.mjs';
 
-const REACT_FILES = ['apps/{web,admin,buyer,supplier}/**/*.{ts,tsx}', 'packages/{ui,mobile-core}/**/*.{ts,tsx}'];
+const REACT_FILES = [
+  'apps/{web,admin,buyer,supplier}/**/*.{ts,tsx}',
+  'packages/{ui,mobile-core}/**/*.{ts,tsx}',
+];
 
 /** Shared flat ESLint config. Individual packages inherit it from the repo root. */
 export const baseConfig = tseslint.config(

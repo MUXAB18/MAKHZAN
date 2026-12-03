@@ -57,12 +57,12 @@ When developing against the shared packages, `pnpm dev` also runs `tsc --watch` 
 
 Prerequisites: PostgreSQL migrated and seeded (`pnpm db:migrate && pnpm db:seed`), `JWT_ACCESS_SECRET` in `.env`, then `pnpm --filter @makhzan/api dev:passwords` (gives the sample accounts a local password; see `services/api/scripts/set-dev-passwords.mjs`).
 
-| App                    | Command                                                                                | URL                                     | Env file                                                             |
-| ---------------------- | -------------------------------------------------------------------------------------- | --------------------------------------- | -------------------------------------------------------------------- |
-| API                    | `pnpm --filter @makhzan/api dev`                                                       | http://localhost:4000 (Swagger `/docs`) | root `.env`                                                          |
-| Marketing site         | `pnpm --filter @makhzan/web dev`                                                       | http://localhost:3000                   | `apps/web/.env.local`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL` |
-| Admin                  | `pnpm --filter @makhzan/admin dev`                                                     | http://localhost:3001                   | `apps/admin/.env.local`: `NEXT_PUBLIC_API_URL`                       |
-| Buyer / Supplier (Expo) | `pnpm --filter @makhzan/buyer start` / `@makhzan/supplier start` → press `i`/`a` or scan the QR code with Expo Go | Metro on :8081 / :8082                        | `apps/{buyer,supplier}/.env`: `EXPO_PUBLIC_API_URL`                            |
+| App                     | Command                                                                                                           | URL                                     | Env file                                                             |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------- | -------------------------------------------------------------------- |
+| API                     | `pnpm --filter @makhzan/api dev`                                                                                  | http://localhost:4000 (Swagger `/docs`) | root `.env`                                                          |
+| Marketing site          | `pnpm --filter @makhzan/web dev`                                                                                  | http://localhost:3000                   | `apps/web/.env.local`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL` |
+| Admin                   | `pnpm --filter @makhzan/admin dev`                                                                                | http://localhost:3001                   | `apps/admin/.env.local`: `NEXT_PUBLIC_API_URL`                       |
+| Buyer / Supplier (Expo) | `pnpm --filter @makhzan/buyer start` / `@makhzan/supplier start` → press `i`/`a` or scan the QR code with Expo Go | Metro on :8081 / :8082                  | `apps/{buyer,supplier}/.env`: `EXPO_PUBLIC_API_URL`                  |
 
 **API URL for mobile.** `localhost` works in the iOS simulator; the Android emulator needs `http://10.0.2.2:4000`; a physical phone with Expo Go needs your computer's LAN address (e.g. `http://192.168.1.20:4000`) and must be on the same network. Native requests are not subject to CORS. The web apps call the API from their own server, so they need no CORS entry either. The API URL comes only from `EXPO_PUBLIC_API_URL` / `NEXT_PUBLIC_API_URL` (validated at startup). When unset it falls back to `http://localhost:4000`, which is only meant for development: **set it explicitly for every deployed environment** (there is no production URL in the code).
 
@@ -109,7 +109,7 @@ pnpm check:workspace     # dependency graph, boundaries, exports (run after pnpm
 | validate request input or a form                  | `@makhzan/validators` (reuse `emailSchema`, `decimalStringSchema`, `listQuerySchema`…)                               |
 | call the backend                                  | `@makhzan/api-client` (`ApiClient`); supply a `TokenProvider` once auth exists                                       |
 | a web/admin UI primitive                          | `@makhzan/ui` (React DOM only; add a test)                                                                           |
-| a mobile UI component                             | `packages/mobile-core/src/components` (never in `@makhzan/ui`)                                                                |
+| a mobile UI component                             | `packages/mobile-core/src/components` (never in `@makhzan/ui`)                                                       |
 | a color/spacing token                             | `designTokens` in `@makhzan/shared`; web picks it up on `pnpm build` via the generated `theme.css`                   |
 | a business rule                                   | `services/api` - never in a client                                                                                   |
 

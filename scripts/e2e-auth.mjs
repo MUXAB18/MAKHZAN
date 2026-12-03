@@ -24,12 +24,23 @@ if (!url || !['localhost', '127.0.0.1', '::1'].includes(new URL(url).hostname)) 
 
 const memoryStorage = () => {
   let value = null;
-  return { load: async () => value, save: async (s) => void (value = s), clear: async () => void (value = null), peek: () => value };
+  return {
+    load: async () => value,
+    save: async (s) => void (value = s),
+    clear: async () => void (value = null),
+    peek: () => value,
+  };
 };
 const manager = (clientType, extra = {}) => {
   const storage = memoryStorage();
   const ended = [];
-  const m = new SessionManager({ baseUrl: API_URL, clientType, storage, onSignedOut: (r) => ended.push(r), ...extra });
+  const m = new SessionManager({
+    baseUrl: API_URL,
+    clientType,
+    storage,
+    onSignedOut: (r) => ended.push(r),
+    ...extra,
+  });
   return { m, storage, ended };
 };
 const code = async (promise) => {
@@ -70,14 +81,26 @@ try {
 
   await check('invalid credentials are rejected without storing anything', async () => {
     const { m, storage } = manager('ADMIN');
-    assert.equal(await code(m.signIn('admin.dev@example.test', 'wrong-password-1')), '401 INVALID_CREDENTIALS');
+    assert.equal(
+      await code(m.signIn('admin.dev@example.test', 'wrong-password-1')),
+      '401 INVALID_CREDENTIALS',
+    );
     assert.equal(storage.peek(), null);
   });
 
   await check('customers cannot use the ADMIN client; staff cannot use MOBILE/WEB', async () => {
-    assert.equal(await code(manager('ADMIN').m.signIn('buyer.dev@example.test', DEV_PASSWORD)), '403 CLIENT_NOT_ALLOWED');
-    assert.equal(await code(manager('MOBILE').m.signIn('admin.dev@example.test', DEV_PASSWORD)), '403 CLIENT_NOT_ALLOWED');
-    assert.equal(await code(manager('WEB').m.signIn('admin.dev@example.test', DEV_PASSWORD)), '403 CLIENT_NOT_ALLOWED');
+    assert.equal(
+      await code(manager('ADMIN').m.signIn('buyer.dev@example.test', DEV_PASSWORD)),
+      '403 CLIENT_NOT_ALLOWED',
+    );
+    assert.equal(
+      await code(manager('MOBILE').m.signIn('admin.dev@example.test', DEV_PASSWORD)),
+      '403 CLIENT_NOT_ALLOWED',
+    );
+    assert.equal(
+      await code(manager('WEB').m.signIn('admin.dev@example.test', DEV_PASSWORD)),
+      '403 CLIENT_NOT_ALLOWED',
+    );
   });
 
   await check('a freshly registered (unverified) user cannot sign in', async () => {
@@ -87,26 +110,34 @@ try {
   });
 
   // Verify the throwaway account directly (email delivery is not part of this check).
-  await db.query(`UPDATE users SET status = 'ACTIVE', "emailVerifiedAt" = now() WHERE email = $1`, [email]);
+  await db.query(`UPDATE users SET status = 'ACTIVE', "emailVerifiedAt" = now() WHERE email = $1`, [
+    email,
+  ]);
 
-  await check('a verified user without a business signs in on MOBILE and has no memberships yet', async () => {
-    const { m, storage } = manager('MOBILE');
-    const user = await m.signIn(email, password);
-    assert.deepEqual(user.roles, []);
-    assert.deepEqual(await m.client.businesses.memberships(), []);
-    assert.ok(storage.peek()?.refreshToken);
-  });
+  await check(
+    'a verified user without a business signs in on MOBILE and has no memberships yet',
+    async () => {
+      const { m, storage } = manager('MOBILE');
+      const user = await m.signIn(email, password);
+      assert.deepEqual(user.roles, []);
+      assert.deepEqual(await m.client.businesses.memberships(), []);
+      assert.ok(storage.peek()?.refreshToken);
+    },
+  );
 
-  await check('refresh rotates tokens; replaying the old refresh token revokes the whole session', async () => {
-    const { m, storage } = manager('MOBILE');
-    await m.signIn(email, password);
-    const first = storage.peek();
-    assert.equal(await m.refresh(), true);
-    const second = storage.peek();
-    assert.notEqual(first.refreshToken, second.refreshToken);
-    assert.equal(await code(anon.auth.refresh(first.refreshToken)), '401 REFRESH_TOKEN_INVALID'); // reuse detected
-    assert.equal(await code(anon.auth.refresh(second.refreshToken)), '401 REFRESH_TOKEN_INVALID'); // family revoked
-  });
+  await check(
+    'refresh rotates tokens; replaying the old refresh token revokes the whole session',
+    async () => {
+      const { m, storage } = manager('MOBILE');
+      await m.signIn(email, password);
+      const first = storage.peek();
+      assert.equal(await m.refresh(), true);
+      const second = storage.peek();
+      assert.notEqual(first.refreshToken, second.refreshToken);
+      assert.equal(await code(anon.auth.refresh(first.refreshToken)), '401 REFRESH_TOKEN_INVALID'); // reuse detected
+      assert.equal(await code(anon.auth.refresh(second.refreshToken)), '401 REFRESH_TOKEN_INVALID'); // family revoked
+    },
+  );
 
   await check('an expired access token is refreshed silently on the next request', async () => {
     let offset = 0;
@@ -126,14 +157,17 @@ try {
     assert.equal((await b.m.restore())?.email, email);
   });
 
-  await check('sign-out revokes the session server-side: the old refresh token is dead', async () => {
-    const { m, storage } = manager('MOBILE');
-    await m.signIn(email, password);
-    const old = storage.peek().refreshToken;
-    await m.signOut();
-    assert.equal(storage.peek(), null);
-    assert.equal(await code(anon.auth.refresh(old)), '401 REFRESH_TOKEN_INVALID');
-  });
+  await check(
+    'sign-out revokes the session server-side: the old refresh token is dead',
+    async () => {
+      const { m, storage } = manager('MOBILE');
+      await m.signIn(email, password);
+      const old = storage.peek().refreshToken;
+      await m.signOut();
+      assert.equal(storage.peek(), null);
+      assert.equal(await code(anon.auth.refresh(old)), '401 REFRESH_TOKEN_INVALID');
+    },
+  );
 
   await check('a session revoked elsewhere is detected on restore and ends cleanly', async () => {
     const a = manager('MOBILE');
@@ -171,7 +205,8 @@ try {
   await db.end();
 }
 
-for (const [status, name, detail] of results) console.log(`${status === 'PASS' ? '✔' : '✘'} ${name}${detail ? `\n    ${detail}` : ''}`);
+for (const [status, name, detail] of results)
+  console.log(`${status === 'PASS' ? '✔' : '✘'} ${name}${detail ? `\n    ${detail}` : ''}`);
 const failed = results.filter((r) => r[0] === 'FAIL').length;
 console.log(`\n${results.length - failed}/${results.length} checks passed`);
 process.exit(failed ? 1 : 0);
