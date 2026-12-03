@@ -1,0 +1,65 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@makhzan/api",
+        "dev"
+      ],
+      "port": 4000
+    },
+    {
+      "name": "admin",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@makhzan/admin",
+        "dev"
+      ],
+      "port": 3001
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@makhzan/web",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "buyer",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@makhzan/buyer",
+        "exec",
+        "expo",
+        "start",
+        "--lan",
+        "--port",
+        "8081"
+      ],
+      "port": 8081
+    },
+    {
+      "name": "supplier",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "--filter",
+        "@makhzan/supplier",
+        "exec",
+        "expo",
+        "start",
+        "--lan",
+        "--port",
+        "8082"
+      ],
+      "port": 8082
+    }
+  ]
+}
