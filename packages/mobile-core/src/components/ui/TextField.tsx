@@ -1,8 +1,10 @@
-import { forwardRef, useState, type ComponentRef } from 'react';
-import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { forwardRef, useEffect, useState, type ComponentRef } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import { TOUCH_TARGET, theme } from '../../theme';
 import { AppText } from './AppText';
 import { Icon, type IconName } from './Icon';
+import { haptic } from './haptics';
+import { useShake } from './motion';
 
 export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   label: string;
@@ -19,15 +21,33 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
   function TextField({ label, error, hint, secure = false, icon, ...props }, ref) {
     const [hidden, setHidden] = useState(true);
     const [focused, setFocused] = useState(false);
+    const [halo] = useState(() => new Animated.Value(0));
+    const [pop] = useState(() => new Animated.Value(1));
+    const shake = useShake();
+    useEffect(() => {
+      Animated.timing(halo, { toValue: focused ? 1 : 0, duration: 200, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+      if (focused) {
+        pop.setValue(0.7);
+        Animated.spring(pop, { toValue: 1, stiffness: 300, damping: 9, useNativeDriver: true }).start();
+      }
+    }, [focused, halo, pop]);
+    useEffect(() => {
+      if (error) {
+        shake.run();
+        haptic.error();
+      }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [error]);
     const describedBy = error ?? hint;
     const tint = error ? theme.colors.danger : focused ? theme.colors.primary : theme.colors.textMuted;
 
     return (
-      <View style={styles.wrap}>
+      <Animated.View style={[styles.wrap, shake.style]}>
         <AppText variant="label" style={{ fontSize: 13 }}>{label}</AppText>
-        <View style={[styles.ring, focused && styles.ringFocused, Boolean(error) && styles.ringInvalid]}>
+        <View style={[styles.ring, Boolean(error) && styles.ringInvalid]}>
+          <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.ringFocused, { borderRadius: 20, opacity: halo }]} />
           <View style={[styles.box, focused && styles.focused, Boolean(error) && styles.invalid]}>
-            {icon ? <Icon name={icon} size={20} color={tint} /> : null}
+            {icon ? <Animated.View style={{ transform: [{ scale: pop }] }}><Icon name={icon} size={20} color={tint} /></Animated.View> : null}
             <TextInput
               ref={ref}
               accessibilityLabel={label}
@@ -69,7 +89,7 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldPro
             {hint}
           </AppText>
         ) : null}
-      </View>
+      </Animated.View>
     );
   },
 );

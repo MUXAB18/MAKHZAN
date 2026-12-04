@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, Icon, LogoMark, ProductArt, haptic } from '../components/ui';
+import { AppText, Float, Icon, LogoLockup, Nudge, ProductArt, haptic } from '../components/ui';
 import { getAppConfig } from '../config/app-config';
 import { setOnboarded } from '../lib/onboarding';
 import { theme } from '../theme';
@@ -23,13 +23,13 @@ const SLIDES: Record<'BUYER' | 'SUPPLIER', { art: Art; title: string; body: stri
   ],
 };
 
-function Illustration({ art }: { art: Art }) {
+function Illustration({ art, scrollX, index, width }: { art: Art; scrollX: Animated.Value; index: number; width: number }) {
   if (art === 'discover') {
     return (
       <View style={styles.art}>
-        <View style={[styles.tile, { left: 10, top: 40, transform: [{ rotate: '-9deg' }] }]}><ProductArt kind="rice" size={118} /></View>
-        <View style={[styles.tile, { right: 8, top: 6, transform: [{ rotate: '7deg' }] }]}><ProductArt kind="mango" size={130} /></View>
-        <View style={[styles.tile, { left: 70, bottom: 4, transform: [{ rotate: '3deg' }] }]}><ProductArt kind="chilli" size={104} /></View>
+        <View style={[styles.tile, { left: 10, top: 40, transform: [{ rotate: '-9deg' }] }]}><Float amplitude={12} tilt={1.5} duration={2700}><ProductArt kind="rice" size={118} /></Float></View>
+        <View style={[styles.tile, { right: 8, top: 6, transform: [{ rotate: '7deg' }] }]}><Float amplitude={14} tilt={1.5} duration={3100} delay={300}><ProductArt kind="mango" size={130} /></Float></View>
+        <View style={[styles.tile, { left: 70, bottom: 4, transform: [{ rotate: '3deg' }] }]}><Float amplitude={10} tilt={2} duration={2400} delay={600}><ProductArt kind="chilli" size={104} /></Float></View>
         <View style={styles.badge}>
           <Icon name="shield" size={16} color={theme.colors.accentInk} filled />
           <AppText variant="caption" style={{ color: theme.colors.accentInk, fontWeight: '700' }}>Verified</AppText>
@@ -54,15 +54,33 @@ function Illustration({ art }: { art: Art }) {
             <AppText style={{ fontFamily: theme.fonts.display, fontSize: 24 }}>$1,185 / MT</AppText>
           </View>
         </View>
-        <View style={[styles.card, { position: 'absolute', bottom: 18, right: 0, width: 190, padding: 12, backgroundColor: theme.colors.accent, transform: [{ rotate: '4deg' }] }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Icon name="chat" size={18} color={theme.colors.accentInk} filled />
-            <AppText variant="caption" style={{ color: theme.colors.accentInk, fontWeight: '700' }}>25 kg or jumbo bags?</AppText>
-          </View>
-        </View>
+        <Animated.View
+          style={{
+            position: 'absolute',
+            bottom: 18,
+            right: 0,
+            transform: [
+              { translateY: scrollX.interpolate({ inputRange: [(index - 1) * width, index * width, (index + 1) * width], outputRange: [60, 0, 60], extrapolate: 'clamp' }) },
+              { rotate: '4deg' },
+            ],
+          }}
+        >
+          <Float amplitude={10} tilt={1.5} duration={2300}>
+            <View style={[styles.card, { width: 190, padding: 12, backgroundColor: theme.colors.accent }]}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Icon name="chat" size={18} color={theme.colors.accentInk} filled />
+                <AppText variant="caption" style={{ color: theme.colors.accentInk, fontWeight: '700' }}>25 kg or jumbo bags?</AppText>
+              </View>
+            </View>
+          </Float>
+        </Animated.View>
       </View>
     );
   }
+  // Ship slide: the vessel and the route fill sail along as the page settles into view.
+  const track = width - 48 - 36;
+  const arrive = scrollX.interpolate({ inputRange: [(index - 1) * width, index * width], outputRange: [0, 1], extrapolate: 'clamp' });
+  const reach = track * 0.62;
   return (
     <View style={[styles.art, { justifyContent: 'center' }]}>
       <View style={styles.card}>
@@ -72,10 +90,27 @@ function Illustration({ art }: { art: Art }) {
         </View>
         <View style={{ height: 40, justifyContent: 'center' }}>
           <View style={{ height: 4, borderRadius: 2, backgroundColor: theme.colors.primarySoft }} />
-          <View style={{ position: 'absolute', height: 4, width: '62%', borderRadius: 2, backgroundColor: theme.colors.primary }} />
-          <View style={{ position: 'absolute', left: '62%', marginLeft: -18, width: 36, height: 36, borderRadius: 18, backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center', ...theme.shadows.card }}>
-            <Icon name="ship" size={20} color={theme.colors.accentInk} filled />
+          <View style={{ position: 'absolute', height: 4, width: reach, borderRadius: 2, overflow: 'hidden' }}>
+            <Animated.View style={{ flex: 1, backgroundColor: theme.colors.primary, transform: [{ translateX: arrive.interpolate({ inputRange: [0, 1], outputRange: [-reach, 0] }) }] }} />
           </View>
+          <Animated.View
+            style={{
+              position: 'absolute',
+              left: -18,
+              width: 36,
+              height: 36,
+              borderRadius: 18,
+              backgroundColor: theme.colors.accent,
+              alignItems: 'center',
+              justifyContent: 'center',
+              ...theme.shadows.card,
+              transform: [{ translateX: arrive.interpolate({ inputRange: [0, 1], outputRange: [0, reach] }) }],
+            }}
+          >
+            <Float amplitude={4} tilt={6} duration={1200}>
+              <Icon name="ship" size={20} color={theme.colors.accentInk} filled />
+            </Float>
+          </Animated.View>
         </View>
         <AppText variant="caption" muted>MK-2041 · in transit · arrives in 4 days</AppText>
       </View>
@@ -109,14 +144,15 @@ export default function OnboardingScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 20 }]}>
       <StatusBar style="light" />
-      <View style={styles.circleA} />
-      <View style={styles.circleB} />
+      <Animated.View style={[styles.circleA, { transform: [{ translateX: scrollX.interpolate({ inputRange: [0, width * 2], outputRange: [0, -width * 0.35] }) }] }]}>
+        <Float amplitude={28} duration={4200} style={{ flex: 1 }}><View style={styles.fillA} /></Float>
+      </Animated.View>
+      <Animated.View style={[styles.circleB, { transform: [{ translateX: scrollX.interpolate({ inputRange: [0, width * 2], outputRange: [0, width * 0.5] }) }] }]}>
+        <Float amplitude={22} duration={3400} delay={400} style={{ flex: 1 }}><View style={styles.fillB} /></Float>
+      </Animated.View>
 
       <View style={styles.top}>
-        <View style={styles.brand}>
-          <LogoMark size={32} />
-          <AppText style={styles.brandText}>Makhzan</AppText>
-        </View>
+        <LogoLockup height={40} />
         {!last ? (
           <Pressable accessibilityRole="button" onPress={finish} hitSlop={12}>
             <AppText variant="label" style={{ color: theme.colors.onDark }}>Skip</AppText>
@@ -154,7 +190,7 @@ export default function OnboardingScreen() {
                   ],
                 }}
               >
-                <Illustration art={s.art} />
+                <Illustration art={s.art} scrollX={scrollX} index={i} width={width} />
               </Animated.View>
               <Animated.View
                 style={{
@@ -196,7 +232,7 @@ export default function OnboardingScreen() {
           style={({ pressed }) => [styles.cta, pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] }]}
         >
           <AppText variant="label" style={{ color: theme.colors.accentInk, fontSize: 16 }}>{last ? 'Get started' : 'Next'}</AppText>
-          <Icon name="next" size={20} color={theme.colors.accentInk} />
+          <Nudge distance={6}><Icon name="next" size={20} color={theme.colors.accentInk} /></Nudge>
         </Pressable>
       </View>
     </View>
@@ -205,8 +241,10 @@ export default function OnboardingScreen() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.colors.primary, overflow: 'hidden' },
-  circleA: { position: 'absolute', right: -130, top: 120, width: 360, height: 360, borderRadius: 180, backgroundColor: theme.colors.primaryRaised },
-  circleB: { position: 'absolute', left: -100, bottom: 140, width: 240, height: 240, borderRadius: 120, backgroundColor: 'rgba(224,176,74,0.12)' },
+  circleA: { position: 'absolute', right: -130, top: 120, width: 360, height: 360 },
+  circleB: { position: 'absolute', left: -100, bottom: 140, width: 240, height: 240 },
+  fillA: { flex: 1, borderRadius: 180, backgroundColor: theme.colors.primaryRaised },
+  fillB: { flex: 1, borderRadius: 120, backgroundColor: 'rgba(224,176,74,0.12)' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, height: 44 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   mark: { width: 30, height: 30, borderRadius: 10, backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' },

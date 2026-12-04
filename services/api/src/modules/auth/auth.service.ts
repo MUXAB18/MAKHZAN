@@ -9,11 +9,13 @@ import {
 } from '@makhzan/shared';
 import type {
   ForgotPasswordInput,
+  GoogleLoginInput,
   LoginInput,
   RegisterInput,
   ResendVerificationInput,
   ResetPasswordInput,
 } from '@makhzan/validators';
+import { AppConfigService } from '../../config/app-config.service.js';
 import { ApiException } from '../../common/errors/api-exception.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -46,6 +48,7 @@ export class AuthService {
     private readonly accountTokens: AccountTokensService,
     private readonly mailer: AuthMailer,
     private readonly audit: AuditService,
+    private readonly config: AppConfigService,
   ) {}
 
   /**
@@ -131,6 +134,92 @@ export class AuthService {
       ipAddress: meta.ipAddress,
     });
     return { user: authUser, tokens };
+  }
+
+  /**
+   * Google sign-in. The app sends the ID token Google issued; we verify it with Google (signature,
+   * expiry and issuer are checked there), require our own OAuth client as the audience and a
+   * verified email, then sign in the matching account, creating it on first use. A Google-verified
+   * email counts as email verification, so new accounts start ACTIVE (still with no roles).
+   */
+  async loginWithGoogle(input: GoogleLoginInput, meta: RequestMeta): Promise<AuthSession> {
+    const allowed = (this.config.get('GOOGLE_CLIENT_IDS') ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean);
+    if (allowed.length === 0) {
+      throw new ApiException(503, ApiErrorCode.BAD_REQUEST, 'Google sign-in is not configured yet');
+    }
+
+    const profile = await this.verifyGoogleToken(input.idToken, allowed);
+    const email = profile.email.trim().toLowerCase();
+
+    let user = await this.prisma.user.findUnique({ where: { email }, include: authUserInclude });
+    if (user?.deletedAt) throw invalidCredentials();
+
+    if (!user) {
+      user = await this.prisma.user.create({
+        data: {
+          email,
+          fullName: profile.name?.trim() || email.split('@')[0]!,
+          status: UserStatus.ACTIVE,
+          emailVerifiedAt: new Date(),
+        },
+        include: authUserInclude,
+      });
+      await this.audit.recordSafe({
+        actorId: user.id,
+        action: 'auth.register_google',
+        entityType: 'User',
+        entityId: user.id,
+        ipAddress: meta.ipAddress,
+      });
+    } else if (user.status === UserStatus.PENDING_VERIFICATION) {
+      user = await this.prisma.user.update({
+        where: { id: user.id },
+        data: { status: UserStatus.ACTIVE, emailVerifiedAt: user.emailVerifiedAt ?? new Date() },
+        include: authUserInclude,
+      });
+    }
+
+    assertCanAuthenticate(user.status);
+    const authUser = toAuthUser(user);
+    assertClientAllowed(authUser.roles, input.clientType);
+
+    await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+    const tokens = await this.sessions.start(user.id, input.clientType, meta);
+    await this.audit.recordSafe({
+      actorId: user.id,
+      action: 'auth.login_google',
+      entityType: 'User',
+      entityId: user.id,
+      ipAddress: meta.ipAddress,
+    });
+    return { user: authUser, tokens };
+  }
+
+  /** Asks Google to validate the token, then checks audience, issuer and email verification. */
+  private async verifyGoogleToken(
+    idToken: string,
+    allowedAudiences: string[],
+  ): Promise<{ email: string; name?: string }> {
+    let claims: Record<string, string> | null = null;
+    try {
+      const response = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
+        { signal: AbortSignal.timeout(8_000) },
+      );
+      if (response.ok) claims = (await response.json()) as Record<string, string>;
+    } catch {
+      throw new ApiException(503, ApiErrorCode.BAD_REQUEST, 'Could not reach Google. Try again.');
+    }
+
+    const issuerOk = claims?.iss === 'https://accounts.google.com' || claims?.iss === 'accounts.google.com';
+    const verified = claims?.email_verified === 'true' || (claims?.email_verified as unknown) === true;
+    if (!claims || !issuerOk || !verified || !claims.email || !allowedAudiences.includes(claims.aud ?? '')) {
+      throw new ApiException(401, ApiErrorCode.INVALID_CREDENTIALS, 'Google sign-in could not be verified');
+    }
+    return { email: claims.email, name: claims.name };
   }
 
   async refresh(refreshToken: string, meta: RequestMeta): Promise<{ tokens: AuthTokens }> {

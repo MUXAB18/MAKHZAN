@@ -93,6 +93,7 @@ export default function CreateBusinessScreen() {
         control={control}
         name="legalName"
         label="Legal business name"
+        placeholder="e.g. Al-Noor Rice Mills (Pvt) Ltd"
         autoComplete="organization"
       />
       <Controller
@@ -154,6 +155,7 @@ export default function CreateBusinessScreen() {
         control={control}
         name="city"
         label="City (optional)"
+        placeholder="e.g. Lahore"
         autoComplete="postal-address-locality"
       />
       <FormTextField

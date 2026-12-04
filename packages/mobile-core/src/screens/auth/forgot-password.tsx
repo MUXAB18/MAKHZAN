@@ -43,6 +43,7 @@ export default function ForgotPasswordScreen() {
             name="email"
             icon="mail"
             label="Email"
+            placeholder="name@company.com"
             keyboardType="email-address"
             autoCapitalize="none"
             autoComplete="email"

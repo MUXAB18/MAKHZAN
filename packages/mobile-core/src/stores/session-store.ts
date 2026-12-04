@@ -14,6 +14,7 @@ interface SessionState {
   selectedBusinessId: string | null;
   restore: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
+  signInWithGoogle: (idToken: string) => Promise<void>;
   signOut: () => Promise<void>;
   selectBusiness: (id: string | null) => void;
   dismissEndedReason: () => void;
@@ -53,6 +54,11 @@ export const useSessionStore = create<SessionState>((set) => {
 
     async signIn(email, password) {
       const user = await sessionManager.signIn(email, password);
+      set({ status: 'signed-in', user, endedReason: null });
+    },
+
+    async signInWithGoogle(idToken) {
+      const user = await sessionManager.signInWithGoogle(idToken);
       set({ status: 'signed-in', user, endedReason: null });
     },
 

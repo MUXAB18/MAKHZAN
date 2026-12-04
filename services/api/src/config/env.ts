@@ -54,6 +54,9 @@ const envSchema = z
     SMTP_SECURE: booleanFromString.optional(),
     SMTP_USER: z.string().optional(),
     SMTP_PASSWORD: z.string().optional(),
+
+    // --- Google sign-in (optional). Comma-separated OAuth client IDs whose ID tokens are accepted. ---
+    GOOGLE_CLIENT_IDS: z.string().optional(),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.RATE_LIMIT_ENABLED) {

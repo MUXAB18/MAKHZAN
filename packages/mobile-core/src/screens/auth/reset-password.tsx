@@ -50,6 +50,7 @@ export default function ResetPasswordScreen() {
         name="token"
         icon="key"
         label="Reset code"
+        placeholder="Paste the code from your email"
         autoCapitalize="none"
         autoCorrect={false}
         hint="From the email we sent you"
@@ -59,6 +60,7 @@ export default function ResetPasswordScreen() {
         name="password"
         icon="lock"
         label="New password"
+        placeholder="At least 10 characters"
         secure
         autoComplete="new-password"
         textContentType="newPassword"
@@ -69,6 +71,7 @@ export default function ResetPasswordScreen() {
         name="confirmPassword"
         icon="lock"
         label="Confirm new password"
+        placeholder="Re-enter your new password"
         secure
         autoComplete="new-password"
         textContentType="newPassword"

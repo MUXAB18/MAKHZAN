@@ -112,6 +112,17 @@ export class SessionManager {
     return user;
   }
 
+  /** Signs in with a Google ID token; the server creates the account on first use. */
+  async signInWithGoogle(idToken: string, signal?: AbortSignal): Promise<AuthUser> {
+    const { user, tokens } = await this.anonymous.auth.google(
+      { idToken, clientType: this.options.clientType },
+      { signal },
+    );
+    this.session = toStoredSession(tokens, this.now());
+    await this.options.storage.save(this.session);
+    return user;
+  }
+
   /** Revokes the session on the server (best effort) and always wipes it locally. */
   async signOut(): Promise<void> {
     const refreshToken =

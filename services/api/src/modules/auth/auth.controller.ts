@@ -4,6 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { AuthSession, AuthUser, MessageResult, RegisterResult } from '@makhzan/shared';
 import {
   forgotPasswordSchema,
+  googleLoginSchema,
   loginSchema,
   refreshTokenSchema,
   registerSchema,
@@ -11,6 +12,7 @@ import {
   resetPasswordSchema,
   verifyEmailSchema,
   type ForgotPasswordInput,
+  type GoogleLoginInput,
   type LoginInput,
   type RefreshTokenInput,
   type RegisterInput,
@@ -59,6 +61,18 @@ export class AuthController {
     @Req() request: Request,
   ): Promise<AuthSession> {
     return this.auth.login(body, meta(request));
+  }
+
+  @Public()
+  @Throttle(perMinute(10))
+  @HttpCode(200)
+  @Post('google')
+  @ApiOperation({ summary: 'Sign in (or sign up) with a Google ID token' })
+  google(
+    @Body(new ZodValidationPipe(googleLoginSchema)) body: GoogleLoginInput,
+    @Req() request: Request,
+  ): Promise<AuthSession> {
+    return this.auth.loginWithGoogle(body, meta(request));
   }
 
   @Public()

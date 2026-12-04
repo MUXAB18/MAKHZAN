@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Children, useEffect, useState, type ReactNode } from 'react';
+import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../theme';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
-import { LogoMark } from './Logo';
-import { FadeInUp } from './motion';
+import { LogoLockup } from './Logo';
+import { FadeInUp, Float, RiseWords } from './motion';
 
 interface AuthShellProps {
   title: string;
@@ -28,6 +28,13 @@ interface AuthShellProps {
 export function AuthShell({ title, subtitle, eyebrow, noBack, children, footer }: AuthShellProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const [card] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    Animated.sequence([
+      Animated.delay(180),
+      Animated.spring(card, { toValue: 1, stiffness: 120, damping: 15, mass: 0.9, useNativeDriver: true }),
+    ]).start();
+  }, [card]);
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
       <StatusBar style="light" />
@@ -37,8 +44,8 @@ export function AuthShell({ title, subtitle, eyebrow, noBack, children, footer }
         contentContainerStyle={{ flexGrow: 1, paddingBottom: Math.max(insets.bottom, 16) + 16 }}
       >
         <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-          <View style={styles.circleA} />
-          <View style={styles.circleB} />
+          <Float amplitude={26} duration={3800} style={styles.circleA}><View style={styles.circleFill} /></Float>
+          <Float amplitude={20} duration={3200} delay={400} style={styles.circleB}><View style={[styles.circleFill, { backgroundColor: 'rgba(224,176,74,0.14)' }]} /></Float>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           {noBack ? (
             <View style={{ height: 46 }} />
@@ -52,10 +59,7 @@ export function AuthShell({ title, subtitle, eyebrow, noBack, children, footer }
               <Icon name="back" size={26} color="#fff" />
             </Pressable>
           )}
-            <View style={styles.brand}>
-              <LogoMark size={30} />
-              <AppText style={styles.brandText}>Makhzan</AppText>
-            </View>
+            <LogoLockup height={40} />
           </View>
           <FadeInUp style={{ marginTop: 22, gap: 6 }}>
             {eyebrow ? (
@@ -63,16 +67,31 @@ export function AuthShell({ title, subtitle, eyebrow, noBack, children, footer }
                 {eyebrow}
               </AppText>
             ) : null}
-            <AppText accessibilityRole="header" style={styles.title}>
-              {title}
-            </AppText>
+            <View accessibilityRole="header" accessible accessibilityLabel={title}>
+              <RiseWords text={title} style={styles.title} delay={120} />
+            </View>
             {subtitle ? <AppText style={{ color: theme.colors.onDark }}>{subtitle}</AppText> : null}
           </FadeInUp>
         </View>
 
-        <FadeInUp index={2} style={styles.card}>
-          {children}
-        </FadeInUp>
+        <Animated.View
+          style={[
+            styles.card,
+            {
+              opacity: card.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
+              transform: [
+                { translateY: card.interpolate({ inputRange: [0, 1], outputRange: [60, 0] }) },
+                { scale: card.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) },
+              ],
+            },
+          ]}
+        >
+          {Children.toArray(children).map((child, i) => (
+            <FadeInUp key={i} index={i + 3}>
+              {child}
+            </FadeInUp>
+          ))}
+        </Animated.View>
 
         {footer ? <View style={styles.footer}>{footer}</View> : null}
         <View style={styles.trust}>
@@ -94,24 +113,9 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primary,
     overflow: 'hidden',
   },
-  circleA: {
-    position: 'absolute',
-    right: -70,
-    top: -60,
-    width: 250,
-    height: 250,
-    borderRadius: 125,
-    backgroundColor: theme.colors.primaryRaised,
-  },
-  circleB: {
-    position: 'absolute',
-    left: -50,
-    bottom: -90,
-    width: 170,
-    height: 170,
-    borderRadius: 85,
-    backgroundColor: 'rgba(224,176,74,0.14)',
-  },
+  circleA: { position: 'absolute', right: -70, top: -60, width: 250, height: 250 },
+  circleB: { position: 'absolute', left: -50, bottom: -90, width: 170, height: 170 },
+  circleFill: { flex: 1, borderRadius: 125, backgroundColor: theme.colors.primaryRaised },
   back: {
     width: 46,
     height: 46,

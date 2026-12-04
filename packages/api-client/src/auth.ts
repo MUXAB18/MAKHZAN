@@ -27,6 +27,10 @@ export class AuthApi {
     return this.client.post<AuthSession>('/auth/login', input, options);
   }
 
+  google(input: { idToken: string; clientType: ClientType }, options?: RequestOptions) {
+    return this.client.post<AuthSession>('/auth/google', input, options);
+  }
+
   /** Rotates the refresh token. The old token becomes unusable immediately. */
   refresh(refreshToken: string, options?: RequestOptions) {
     return this.client.post<{ tokens: AuthTokens }>('/auth/refresh', { refreshToken }, options);

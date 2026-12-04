@@ -129,3 +129,14 @@ Money is always a decimal **string** on the wire (`DecimalString`), never a numb
 - _"Invalid environment configuration" at API boot_: the message lists the invalid variables; check `.env`.
 - _Metro can't resolve `@makhzan/shared`_: run `pnpm build` so `dist/` exists.
 - _Peer warning `react-dom@19.3.1 wants react ^19.3.1` in mobile_: Expo SDK 58 pins `react@19.3.0`; the warning comes from an optional `react-dom` peer and is not used by the native app.
+
+## Google sign-in (optional)
+
+The mobile apps show "Continue with Google" on the sign-in and sign-up screens. It works once you add OAuth client IDs:
+
+1. In Google Cloud Console, create OAuth client IDs: a **Web** client, plus **iOS** and/or **Android** clients for development or production builds (bundle ids `com.makhzan.buyer` / `com.makhzan.supplier`).
+2. API (`.env` at the repo root): `GOOGLE_CLIENT_IDS=<web id>,<ios id>,<android id>`. The API only accepts ID tokens issued for these clients and requires a verified Google email. First-time Google users get an active account with no roles, like email sign-ups.
+3. Apps (`apps/buyer/.env`, `apps/supplier/.env`): `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`. These are public identifiers, not secrets.
+4. Restart the API and Metro. Without these, the button shows a short "not switched on yet" note.
+
+Google sign-in does not work inside Expo Go on a phone (Google requires a redirect scheme that Expo Go cannot provide); use a development build (`npx expo run:ios`).

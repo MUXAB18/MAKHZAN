@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { FormTextField, useZodForm } from '../../components/forms';
 import { Alert, AuthShell, Button, TextLink, haptic } from '../../components/ui';
+import { GoogleSignIn } from '../../features/auth/google';
 import { useAuthMutation } from '../../features/auth/use-auth-mutation';
 import { useSessionStore } from '../../stores/session-store';
 
@@ -45,6 +46,7 @@ export default function LoginScreen() {
         control={control}
         name="email"
         label="Email"
+        placeholder="name@company.com"
         icon="mail"
         keyboardType="email-address"
         autoCapitalize="none"
@@ -56,6 +58,7 @@ export default function LoginScreen() {
         control={control}
         name="password"
         label="Password"
+        placeholder="Enter your password"
         icon="lock"
         secure
         autoComplete="current-password"
@@ -80,6 +83,7 @@ export default function LoginScreen() {
         />
       ) : null}
       <Button title="Sign in" loading={login.isPending} onPress={() => void onSubmit()} />
+      <GoogleSignIn />
     </AuthShell>
   );
 }

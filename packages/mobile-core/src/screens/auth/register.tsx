@@ -8,6 +8,7 @@ import { useRouter } from 'expo-router';
 import { Controller, useWatch } from 'react-hook-form';
 import { FormTextField, useZodForm } from '../../components/forms';
 import { Alert, AuthShell, Button, CheckboxField, StrengthMeter, TextLink, haptic } from '../../components/ui';
+import { GoogleSignIn } from '../../features/auth/google';
 import { useAuthMutation } from '../../features/auth/use-auth-mutation';
 import { sessionManager } from '../../lib/session';
 
@@ -58,6 +59,7 @@ export default function RegisterScreen() {
         name="fullName"
         icon="user"
         label="Full name"
+        placeholder="e.g. Ahmed Khan"
         autoComplete="name"
         textContentType="name"
         returnKeyType="next"
@@ -67,6 +69,7 @@ export default function RegisterScreen() {
         name="email"
         icon="mail"
         label="Email"
+        placeholder="name@company.com"
         keyboardType="email-address"
         autoCapitalize="none"
         autoComplete="email"
@@ -89,6 +92,7 @@ export default function RegisterScreen() {
         name="password"
         icon="lock"
         label="Password"
+        placeholder="Create a password"
         secure
         autoComplete="new-password"
         textContentType="newPassword"
@@ -100,6 +104,7 @@ export default function RegisterScreen() {
         name="confirmPassword"
         icon="lock"
         label="Confirm password"
+        placeholder="Re-enter your password"
         secure
         autoComplete="new-password"
         textContentType="newPassword"
@@ -119,6 +124,7 @@ export default function RegisterScreen() {
       />
       <Alert tone="error" message={register.error?.message} />
       <Button title="Create account" loading={register.isPending} onPress={() => void onSubmit()} />
+      <GoogleSignIn label="Sign up with Google" />
     </AuthShell>
   );
 }

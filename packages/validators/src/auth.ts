@@ -53,6 +53,13 @@ export const loginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof loginSchema>;
 
+export const googleLoginSchema = z.object({
+  /** The Google ID token (a JWT) obtained by the app after the user picks their Google account. */
+  idToken: z.string({ error: 'Google sign-in failed' }).min(20, 'Google sign-in failed').max(4096, 'Google sign-in failed'),
+  clientType: clientTypeSchema,
+});
+export type GoogleLoginInput = z.infer<typeof googleLoginSchema>;
+
 export const refreshTokenSchema = z.object({ refreshToken: opaqueTokenSchema });
 export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>;
 
