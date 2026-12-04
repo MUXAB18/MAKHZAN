@@ -6,6 +6,7 @@ import { FilterSheet, NO_FILTERS, activeFilterCount, type Filters } from '../com
 import { Page } from '../components/Page';
 import { SaveButton } from '../components/SaveButton';
 import { CATEGORIES, PRODUCTS, money, type Product } from '../data/sample';
+import { useCurrency } from '../state/prefs';
 
 const EMOJI: Record<string, string> = { All: '✨', Rice: '🌾', Fruit: '🥭', Spices: '🌶️', Citrus: '🍊' };
 const SORTS = ['Popular', 'Price: low', 'Price: high'] as const;
@@ -52,6 +53,7 @@ function ResultCard({ p, onPress }: { p: Product; onPress: () => void }) {
 }
 
 export default function ExploreScreen() {
+  useCurrency();
   const router = useRouter();
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('All');
   const [query, setQuery] = useState('');

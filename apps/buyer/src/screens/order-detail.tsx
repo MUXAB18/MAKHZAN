@@ -15,6 +15,7 @@ import { BackButton } from '../components/BackButton';
 import { Page } from '../components/Page';
 import { ORDERS, money } from '../data/sample';
 import { RouteLine } from './orders';
+import { useCurrency } from '../state/prefs';
 
 const STEPS = [
   { title: 'Order confirmed', time: '2 Dec · 30% advance received' },
@@ -49,6 +50,7 @@ function PaidBar({ share }: { share: number }) {
 }
 
 export default function OrderDetailScreen() {
+  useCurrency();
   const { id } = useLocalSearchParams<{ id: string }>();
   const o = ORDERS.find((x) => x.id === id) ?? ORDERS[0]!;
   const router = useRouter();

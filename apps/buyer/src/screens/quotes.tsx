@@ -15,6 +15,7 @@ import {
 import { Page } from '../components/Page';
 import { Segments } from '../components/Segments';
 import { QUOTES, money, type Quote, type QuoteStatus } from '../data/sample';
+import { useCurrency } from '../state/prefs';
 
 const TABS: { id: QuoteStatus; label: string }[] = [
   { id: 'ready', label: 'Ready' },
@@ -88,6 +89,7 @@ function SimpleCard({ q, onPress }: { q: Quote; onPress: () => void }) {
 }
 
 export default function QuotesScreen() {
+  useCurrency();
   const router = useRouter();
   const [tab, setTab] = useState<QuoteStatus>('ready');
   const ready = QUOTES.filter((q) => q.status === 'ready');

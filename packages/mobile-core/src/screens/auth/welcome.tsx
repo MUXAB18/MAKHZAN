@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Alert, AppText, FadeInUp, Icon, ProductArt } from '../../components/ui';
+import { Alert, AppText, FadeInUp, Icon, LogoMark, ProductArt } from '../../components/ui';
 import { getAppConfig } from '../../config/app-config';
 import { useSessionStore } from '../../stores/session-store';
 import { theme } from '../../theme';
@@ -21,9 +21,7 @@ export default function WelcomeScreen() {
       <View style={styles.circleB} />
 
       <FadeInUp style={styles.brandRow}>
-        <View style={styles.mark}>
-          <Icon name="box" size={20} color={theme.colors.primary} filled />
-        </View>
+        <LogoMark size={40} />
         <AppText style={styles.brand}>Makhzan</AppText>
       </FadeInUp>
 

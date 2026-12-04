@@ -18,3 +18,6 @@ export * from './Surface';
 export * from './motion';
 export * from './AuthShell';
 export * from './StateView';
+export * from './haptics';
+export * from './Toggle';
+export * from './StrengthMeter';

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { theme } from '../../theme';
+import { haptic } from './haptics';
 import { usePressScale } from './motion';
 
 interface SurfaceProps {
@@ -20,7 +21,10 @@ export function Surface({ children, onPress, dark, style, accessibilityLabel }: 
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
     >

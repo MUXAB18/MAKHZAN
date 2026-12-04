@@ -5,9 +5,9 @@ import {
   type RegisterFormValues,
 } from '@makhzan/validators';
 import { useRouter } from 'expo-router';
-import { Controller } from 'react-hook-form';
+import { Controller, useWatch } from 'react-hook-form';
 import { FormTextField, useZodForm } from '../../components/forms';
-import { Alert, AuthShell, Button, CheckboxField, TextLink } from '../../components/ui';
+import { Alert, AuthShell, Button, CheckboxField, StrengthMeter, TextLink, haptic } from '../../components/ui';
 import { useAuthMutation } from '../../features/auth/use-auth-mutation';
 import { sessionManager } from '../../lib/session';
 
@@ -23,6 +23,7 @@ export default function RegisterScreen() {
     confirmPassword: '',
     acceptTerms: false,
   });
+  const password = useWatch({ control, name: 'password' }) ?? '';
   const register = useAuthMutation<RegisterFormValues, Registered>((values, signal) =>
     sessionManager.client.auth.register(toRegisterRequest(registerFormSchema.parse(values)), {
       signal,
@@ -40,6 +41,7 @@ export default function RegisterScreen() {
         },
       });
     } catch {
+      haptic.error();
       // The error is shown from `register.error`.
     }
   });
@@ -92,6 +94,7 @@ export default function RegisterScreen() {
         textContentType="newPassword"
         hint="At least 10 characters, with a letter and a number."
       />
+      <StrengthMeter password={password} />
       <FormTextField
         control={control}
         name="confirmPassword"

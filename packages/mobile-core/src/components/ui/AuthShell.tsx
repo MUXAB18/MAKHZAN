@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../theme';
 import { AppText } from './AppText';
 import { Icon } from './Icon';
+import { LogoMark } from './Logo';
 import { FadeInUp } from './motion';
 
 interface AuthShellProps {
@@ -38,6 +39,7 @@ export function AuthShell({ title, subtitle, eyebrow, noBack, children, footer }
         <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
           <View style={styles.circleA} />
           <View style={styles.circleB} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           {noBack ? (
             <View style={{ height: 46 }} />
           ) : (
@@ -50,6 +52,11 @@ export function AuthShell({ title, subtitle, eyebrow, noBack, children, footer }
               <Icon name="back" size={26} color="#fff" />
             </Pressable>
           )}
+            <View style={styles.brand}>
+              <LogoMark size={30} />
+              <AppText style={styles.brandText}>Makhzan</AppText>
+            </View>
+          </View>
           <FadeInUp style={{ marginTop: 22, gap: 6 }}>
             {eyebrow ? (
               <AppText variant="caption" style={{ color: theme.colors.accent, fontWeight: '700', letterSpacing: 1.4 }}>
@@ -68,6 +75,10 @@ export function AuthShell({ title, subtitle, eyebrow, noBack, children, footer }
         </FadeInUp>
 
         {footer ? <View style={styles.footer}>{footer}</View> : null}
+        <View style={styles.trust}>
+          <Icon name="shield" size={14} color={theme.colors.textMuted} />
+          <AppText variant="caption" muted>Secured by Makhzan · your data stays private</AppText>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -111,6 +122,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
   },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  mark: { width: 28, height: 28, borderRadius: 9, backgroundColor: theme.colors.accent, alignItems: 'center', justifyContent: 'center' },
+  brandText: { fontFamily: theme.fonts.display, fontSize: 18, color: '#fff' },
   title: { fontFamily: theme.fonts.display, fontSize: 34, lineHeight: 40, letterSpacing: -0.5, color: '#fff' },
   card: {
     marginTop: -30,
@@ -121,5 +135,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
     ...theme.shadows.float,
   },
+  trust: { marginTop: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   footer: { marginTop: 18, alignItems: 'center', gap: 2 },
 });

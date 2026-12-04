@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Animated, Easing, Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, Chip, theme } from '@makhzan/mobile-core';
+import { AppText, Chip, Toggle as Switch, theme } from '@makhzan/mobile-core';
 
 export interface Filters {
   verifiedOnly: boolean;
@@ -81,13 +81,7 @@ export function FilterSheet({ visible, value, resultCount, onChange, onClose }: 
             <AppText variant="label" style={{ fontSize: 15 }}>Verified suppliers only</AppText>
             <AppText variant="caption" muted>Checked business and trade licence</AppText>
           </View>
-          <Switch
-            accessibilityLabel="Verified suppliers only"
-            value={value.verifiedOnly}
-            onValueChange={(v) => onChange({ ...value, verifiedOnly: v })}
-            trackColor={{ false: '#D2D8CE', true: theme.colors.primary }}
-            thumbColor="#fff"
-          />
+          <Switch accessibilityLabel="Verified suppliers only" value={value.verifiedOnly} onValueChange={(v) => onChange({ ...value, verifiedOnly: v })} />
         </View>
 
         <Pressable accessibilityRole="button" onPress={onClose} style={styles.cta}>

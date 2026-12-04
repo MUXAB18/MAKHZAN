@@ -2,7 +2,7 @@ import { loginFormSchema, type LoginFormValues } from '@makhzan/validators';
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { FormTextField, useZodForm } from '../../components/forms';
-import { Alert, AuthShell, Button, TextLink } from '../../components/ui';
+import { Alert, AuthShell, Button, TextLink, haptic } from '../../components/ui';
 import { useAuthMutation } from '../../features/auth/use-auth-mutation';
 import { useSessionStore } from '../../stores/session-store';
 
@@ -24,6 +24,7 @@ export default function LoginScreen() {
     try {
       await login.run(values);
     } catch {
+      haptic.error();
       // Shown from `login.error`.
     }
   });

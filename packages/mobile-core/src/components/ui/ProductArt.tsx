@@ -14,10 +14,16 @@ export function ProductArt({
   kind,
   size,
   style,
+  emojiSize,
+  ringSize,
 }: {
   kind: ProductKind;
   size?: number;
   style?: StyleProp<ViewStyle>;
+  /** Override the emoji size (hero tiles). */
+  emojiSize?: number;
+  /** Fixed ring diameter; defaults to 70% of the tile width. */
+  ringSize?: number;
 }) {
   const art = ART[kind];
   const dim = size ?? 0;
@@ -31,8 +37,14 @@ export function ProductArt({
         style,
       ]}
     >
-      <View style={[styles.ring, { backgroundColor: art.ring }]} />
-      <Text style={{ fontSize: size ? dim * 0.5 : 64 }}>{art.emoji}</Text>
+      <View
+        style={[
+          styles.ring,
+          { backgroundColor: art.ring },
+          ringSize ? { width: ringSize, height: ringSize, borderRadius: ringSize / 2, aspectRatio: undefined } : null,
+        ]}
+      />
+      <Text style={{ fontSize: emojiSize ?? (size ? dim * 0.5 : 64) }}>{art.emoji}</Text>
     </View>
   );
 }

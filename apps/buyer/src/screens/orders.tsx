@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Animated, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Easing, View } from 'react-native';
 import {
   AppText,
   Chip,
@@ -14,6 +14,7 @@ import {
 import { Page } from '../components/Page';
 import { Segments } from '../components/Segments';
 import { ORDERS, money } from '../data/sample';
+import { useCurrency } from '../state/prefs';
 
 const STAGES = ['Confirmed', 'Packed', 'At sea', 'Delivered'] as const;
 
@@ -24,12 +25,32 @@ export function RouteLine({ progress, light }: { progress: number; light?: boole
   const text = light ? theme.colors.text : '#fff';
   const grow = useGrow(Math.min(progress, 0.95));
   const pct = grow.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
+  const [pulse] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.timing(pulse, { toValue: 1, duration: 1800, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
       <AppText variant="label" style={{ color: text }}>Karachi</AppText>
       <View style={{ flex: 1, height: 30, justifyContent: 'center' }}>
         <View style={{ height: 3, borderRadius: 2, backgroundColor: track }} />
         <Animated.View style={{ position: 'absolute', left: 0, width: pct, height: 3, borderRadius: 2, backgroundColor: fg }} />
+        <Animated.View pointerEvents="none" style={{ position: 'absolute', left: pct, marginLeft: -15, width: 30, height: 30 }}>
+          <Animated.View
+            style={{
+              width: 30,
+              height: 30,
+              borderRadius: 15,
+              backgroundColor: fg,
+              opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0] }),
+              transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 2.3] }) }],
+            }}
+          />
+        </Animated.View>
         <Animated.View style={{ position: 'absolute', left: pct, marginLeft: -15, width: 30, height: 30, borderRadius: 15, backgroundColor: fg, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: light ? '#fff' : theme.colors.primary }}>
           <Icon name="ship" size={15} filled color={light ? '#fff' : theme.colors.primary} />
         </Animated.View>
@@ -66,6 +87,7 @@ function Stepper({ stage }: { stage: number }) {
 type Tab = 'active' | 'delivered';
 
 export default function OrdersScreen() {
+  useCurrency();
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('active');
   const active = ORDERS.filter((o) => o.status !== 'Delivered');

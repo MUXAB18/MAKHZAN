@@ -1,6 +1,8 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Animated, Pressable, StyleSheet } from 'react-native';
 import { theme } from '../../theme';
 import { AppText } from './AppText';
+import { haptic } from './haptics';
+import { usePressScale } from './motion';
 
 type Tone = 'neutral' | 'green' | 'gold' | 'dark';
 
@@ -21,17 +23,26 @@ interface ChipProps {
 /** Small pill: a status badge, or (with onPress) a selectable filter chip. */
 export function Chip({ label, tone = 'neutral', selected, onPress }: ChipProps) {
   const t = TONES[selected ? 'dark' : tone];
+  const press = usePressScale(0.93);
   return (
     <Pressable
       accessibilityRole={onPress ? 'button' : 'text'}
       accessibilityState={onPress ? { selected: !!selected } : undefined}
       disabled={!onPress}
-      onPress={onPress}
-      style={[styles.chip, { backgroundColor: t.bg }, onPress && styles.tappable]}
+      onPress={() => {
+        haptic.select();
+        onPress?.();
+      }}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
     >
-      <AppText variant="caption" style={{ color: t.fg, fontWeight: '700' }}>
-        {label}
-      </AppText>
+      <Animated.View
+        style={[styles.chip, { backgroundColor: t.bg }, onPress && styles.tappable, { transform: [{ scale: press.scale }] }]}
+      >
+        <AppText variant="caption" style={{ color: t.fg, fontWeight: '700' }}>
+          {label}
+        </AppText>
+      </Animated.View>
     </Pressable>
   );
 }

@@ -1,5 +1,5 @@
 import { Children, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, FadeInUp, theme } from '@makhzan/mobile-core';
 
@@ -9,14 +9,24 @@ interface PageProps {
   children: ReactNode;
   /** Extra space at the bottom so content clears the floating bar. */
   bottomSpace?: number;
+  /** Receives the scroll offset, for parallax and collapsing headers. */
+  scrollY?: Animated.Value;
+  /** Rendered above the scrolling content (sticky headers). */
+  overlay?: ReactNode;
 }
 
 /** Scrolling ivory page with a serif title, safe-area aware. */
-export function Page({ title, subtitle, children, bottomSpace = 130 }: PageProps) {
+export function Page({ title, subtitle, children, bottomSpace = 130, scrollY, overlay }: PageProps) {
   const insets = useSafeAreaInsets();
+  const onScroll = scrollY
+    ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })
+    : undefined;
   return (
-    <ScrollView
+    <View style={styles.flex}>
+    <Animated.ScrollView
       style={styles.flex}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
       contentContainerStyle={{
         paddingTop: insets.top + 12,
         paddingBottom: bottomSpace,
@@ -38,7 +48,9 @@ export function Page({ title, subtitle, children, bottomSpace = 130 }: PageProps
           {child}
         </FadeInUp>
       ))}
-    </ScrollView>
+    </Animated.ScrollView>
+    {overlay}
+    </View>
   );
 }
 

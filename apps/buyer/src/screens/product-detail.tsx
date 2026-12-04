@@ -16,11 +16,13 @@ import {
 import { BackButton } from '../components/BackButton';
 import { SaveButton } from '../components/SaveButton';
 import { PRODUCTS, money, productById } from '../data/sample';
+import { useCurrency } from '../state/prefs';
 
 const HERO = 360;
 const CERTS = ['ISO 22000', 'HACCP', 'Phytosanitary'];
 
 export default function ProductDetailScreen() {
+  useCurrency();
   const { id } = useLocalSearchParams<{ id: string }>();
   const p = productById(id);
   const router = useRouter();

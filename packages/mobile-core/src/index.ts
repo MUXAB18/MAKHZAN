@@ -5,6 +5,9 @@ export { setAppConfig, getAppConfig, type MobileAppConfig } from './config/app-c
 export { default as RootLayout } from './screens/root-layout';
 export { default as EntryScreen } from './screens/entry';
 
+export { default as OnboardingScreen } from './screens/onboarding';
+export { setOnboarded } from './lib/onboarding';
+
 export { default as AuthLayout } from './screens/auth/auth-layout';
 export { default as WelcomeScreen } from './screens/auth/welcome';
 export { default as LoginScreen } from './screens/auth/login';

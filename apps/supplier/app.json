@@ -8,14 +8,31 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.makhzan.supplier"
+      "bundleIdentifier": "com.makhzan.supplier",
+      "icon": "./assets/icon.png"
     },
     "android": {
-      "package": "com.makhzan.supplier"
+      "package": "com.makhzan.supplier",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FEFDF9"
+      }
     },
-    "plugins": ["expo-router", "expo-secure-store"],
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ],
     "experiments": {
       "typedRoutes": true
+    },
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FEFDF9"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
     }
   }
 }

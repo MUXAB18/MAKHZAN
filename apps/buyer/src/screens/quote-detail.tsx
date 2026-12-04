@@ -14,6 +14,7 @@ import {
 import { BackButton } from '../components/BackButton';
 import { Page } from '../components/Page';
 import { QUOTES, money } from '../data/sample';
+import { useCurrency } from '../state/prefs';
 
 const INCLUDED = ['Sea freight to Jebel Ali', 'Marine cargo insurance', 'Quality inspection report', 'Export documents'];
 
@@ -36,6 +37,7 @@ function Line({ k, v, strong, last }: { k: string; v: string; strong?: boolean; 
 }
 
 export default function QuoteDetailScreen() {
+  useCurrency();
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = QUOTES.find((x) => x.id === id && x.status === 'ready') ?? QUOTES[0]!;
   const router = useRouter();

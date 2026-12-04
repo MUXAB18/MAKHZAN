@@ -1,6 +1,7 @@
+import { notify } from '../state/alerts';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import {
   AppText,
   Chip,
@@ -10,11 +11,13 @@ import {
   Surface,
   theme,
   type IconName,
+  Toggle as Switch,
 } from '@makhzan/mobile-core';
 import { DatePickerSheet } from '../components/DatePickerSheet';
 import { BackButton } from '../components/BackButton';
 import { Page } from '../components/Page';
 import { money, productById } from '../data/sample';
+import { useCurrency } from '../state/prefs';
 
 const TERMS: { id: 'FOB' | 'CFR' | 'CIF'; hint: string; icon: IconName }[] = [
   { id: 'FOB', hint: 'You arrange shipping', icon: 'box' },
@@ -37,6 +40,7 @@ function Title({ children }: { children: string }) {
 }
 
 export default function RequestQuoteScreen() {
+  useCurrency();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const p = productById(id);
   const router = useRouter();
@@ -157,7 +161,7 @@ export default function RequestQuoteScreen() {
             <AppText variant="label" style={{ fontSize: 15 }}>Send a sample first</AppText>
             <AppText variant="caption" muted>Check quality before a large order</AppText>
           </View>
-          <Switch accessibilityLabel="Send a sample first" value={sample} onValueChange={setSample} trackColor={{ false: '#D2D8CE', true: theme.colors.primary }} thumbColor="#fff" />
+          <Switch accessibilityLabel="Send a sample first" value={sample} onValueChange={setSample} />
         </Surface>
 
         <View>
@@ -179,7 +183,10 @@ export default function RequestQuoteScreen() {
           <AppText variant="caption" muted>Estimated</AppText>
           <AppText style={{ fontFamily: theme.fonts.display, fontSize: 20, lineHeight: 24, color: theme.colors.primary }}>{money(qty * p.priceFrom)}</AppText>
         </View>
-        <Pressable accessibilityRole="button" onPress={() => setSent(true)} style={{ flex: 1, height: 56, borderRadius: 28, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
+        <Pressable accessibilityRole="button" onPress={() => {
+          setSent(true);
+          void notify('quotes', 'Quote request sent', `${p.name} · ${qty} MT. Suppliers will reply here.`, '/quotes');
+        }} style={{ flex: 1, height: 56, borderRadius: 28, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
           <AppText style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Send request</AppText>
           <Icon name="send" size={18} color="#fff" />
         </Pressable>

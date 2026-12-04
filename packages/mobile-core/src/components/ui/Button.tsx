@@ -1,6 +1,7 @@
 import { ActivityIndicator, Animated, Pressable, StyleSheet } from 'react-native';
 import { TOUCH_TARGET, theme } from '../../theme';
 import { AppText } from './AppText';
+import { haptic } from './haptics';
 import { usePressScale } from './motion';
 
 interface ButtonProps {
@@ -31,7 +32,10 @@ export function Button({
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: inactive, busy: loading }}
       disabled={inactive}
-      onPress={onPress}
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
     >

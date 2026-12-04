@@ -1,4 +1,5 @@
 import type { ProductKind } from '@makhzan/mobile-core';
+import { CURRENCIES, usePrefs } from '../state/prefs';
 
 /** Sample marketplace data until the products, quotations, orders and chat APIs exist. */
 export interface Product {
@@ -34,7 +35,11 @@ export function productById(id: string | undefined): Product {
   return PRODUCTS.find((p) => p.id === id) ?? PRODUCTS[0]!;
 }
 
-export const money = (n: number) => `$${n.toLocaleString('en-US')}`;
+/** Formats a USD amount in the buyer's chosen display currency. */
+export const money = (n: number) => {
+  const c = CURRENCIES[usePrefs.getState().currency];
+  return `${c.prefix}${Math.round(n * c.rate).toLocaleString('en-US')}`;
+};
 
 export type QuoteStatus = 'ready' | 'waiting' | 'past';
 

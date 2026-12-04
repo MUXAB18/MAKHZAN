@@ -1,59 +1,13 @@
-import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
+import Svg, { Path } from 'react-native-svg';
+import { GLYPHS, type Glyph, type IconName } from './icon-glyphs';
 
-type IonName = ComponentProps<typeof Ionicons>['name'];
+export type { IconName };
 
-/** Our icon vocabulary -> [outline, filled] Ionicons glyphs. */
-const GLYPHS = {
-  home: ['home-outline', 'home'],
-  search: ['search-outline', 'search'],
-  doc: ['document-text-outline', 'document-text'],
-  box: ['cube-outline', 'cube'],
-  user: ['person-outline', 'person'],
-  chat: ['chatbubble-ellipses-outline', 'chatbubble-ellipses'],
-  back: ['chevron-back', 'chevron-back'],
-  next: ['chevron-forward', 'chevron-forward'],
-  heart: ['heart-outline', 'heart'],
-  check: ['checkmark', 'checkmark'],
-  clock: ['time-outline', 'time'],
-  filter: ['options-outline', 'options'],
-  close: ['close', 'close'],
-  plus: ['add', 'add'],
-  minus: ['remove', 'remove'],
-  pin: ['location-outline', 'location'],
-  bell: ['notifications-outline', 'notifications'],
-  ship: ['boat-outline', 'boat'],
-  send: ['send', 'send'],
-  shield: ['shield-checkmark-outline', 'shield-checkmark'],
-  star: ['star-outline', 'star'],
-  swap: ['swap-vertical-outline', 'swap-vertical'],
-  share: ['share-outline', 'share'],
-  time: ['time-outline', 'time'],
-  download: ['download-outline', 'download'],
-  card: ['card-outline', 'card'],
-  business: ['business-outline', 'business'],
-  globe: ['globe-outline', 'globe'],
-  help: ['help-circle-outline', 'help-circle'],
-  logout: ['log-out-outline', 'log-out'],
-  people: ['people-outline', 'people'],
-  eye: ['eye-outline', 'eye'],
-  eyeOff: ['eye-off-outline', 'eye-off'],
-  mail: ['mail-outline', 'mail'],
-  lock: ['lock-closed-outline', 'lock-closed'],
-  phone: ['call-outline', 'call'],
-  alert: ['alert', 'alert'],
-  info: ['information', 'information'],
-  key: ['key-outline', 'key'],
-  warning: ['warning-outline', 'warning'],
-  wifi: ['cloud-offline-outline', 'cloud-offline'],
-  compass: ['compass-outline', 'compass'],
-  refresh: ['refresh', 'refresh'],
-  attach: ['attach-outline', 'attach'],
-} as const satisfies Record<string, readonly [IonName, IonName]>;
-
-export type IconName = keyof typeof GLYPHS;
-
-/** Vector icon (Ionicons). Decorative: hidden from screen readers. */
+/**
+ * Linear icon (1.5 stroke, round caps, soft secondary strokes). `filled` is the active state:
+ * the main shape fills solid and the secondary strokes turn white. Decorative: hidden from
+ * screen readers.
+ */
 export function Icon({
   name,
   size = 22,
@@ -65,13 +19,37 @@ export function Icon({
   color: string;
   filled?: boolean;
 }) {
+  const glyph: Glyph = GLYPHS[name];
+  const base = size < 18 ? 2 : 1.5;
+  // Solid bodies first, so inner details always draw on top of them.
+  const paths = [...glyph.paths].sort((a, b) => Number(!!b.f) - Number(!!a.f));
+  const solidBody = glyph.paths.some((p) => p.f && (p.fo ?? 1) === 1);
   return (
-    <Ionicons
+    <Svg
       accessible={false}
       importantForAccessibility="no"
-      name={GLYPHS[name][filled ? 1 : 0]}
-      size={size}
-      color={color}
-    />
+      width={size}
+      height={size}
+      viewBox={glyph.vb ?? '0 0 24 24'}
+      fill="none"
+    >
+      {paths.map((p, i) => {
+        const solid = filled && p.f;
+        const white = filled && p.i && solidBody;
+        return (
+          <Path
+            key={i}
+            d={p.d}
+            fill={solid ? color : 'none'}
+            fillOpacity={solid ? (p.fo ?? 1) : undefined}
+            stroke={white ? '#fff' : color}
+            strokeOpacity={p.o && !filled ? 0.4 : 1}
+            strokeWidth={p.w ?? base}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        );
+      })}
+    </Svg>
   );
 }
