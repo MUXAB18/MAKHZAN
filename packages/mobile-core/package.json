@@ -11,11 +11,17 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@expo-google-fonts/bricolage-grotesque": "^0.4.1",
+    "@expo-google-fonts/fraunces": "^0.4.1",
+    "@expo-google-fonts/inter": "^0.4.2",
+    "@expo-google-fonts/poppins": "^0.4.1",
+    "@expo/vector-icons": "^15.1.1",
     "@hookform/resolvers": "^7.0.5",
     "@makhzan/api-client": "workspace:*",
     "@makhzan/shared": "workspace:*",
     "@makhzan/validators": "workspace:*",
     "@tanstack/react-query": "^5.107.1",
+    "expo-font": "~58.0.11",
     "expo-secure-store": "~58.0.3",
     "react-hook-form": "^7.91.0",
     "zod": "^4.6.7",
@@ -30,6 +36,8 @@
     "react-native-safe-area-context": "~5.11.1"
   },
   "devDependencies": {
+    "@makhzan/config": "workspace:*",
+    "@types/react": "~19.3.0",
     "expo": "~58.0.23",
     "expo-constants": "~58.0.15",
     "expo-linking": "~58.0.16",
@@ -39,8 +47,6 @@
     "react-native": "0.88.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
-    "@makhzan/config": "workspace:*",
-    "@types/react": "~19.3.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.0"
   }

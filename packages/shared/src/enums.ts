@@ -72,6 +72,44 @@ export const ClientType = {
 } as const;
 export type ClientType = (typeof ClientType)[keyof typeof ClientType];
 
+export const ProductCategory = {
+  RICE: 'RICE',
+  FRUIT: 'FRUIT',
+  SPICES: 'SPICES',
+  CITRUS: 'CITRUS',
+  OTHER: 'OTHER',
+} as const;
+export type ProductCategory = (typeof ProductCategory)[keyof typeof ProductCategory];
+
+export const Incoterm = { FOB: 'FOB', CFR: 'CFR', CIF: 'CIF' } as const;
+export type Incoterm = (typeof Incoterm)[keyof typeof Incoterm];
+
+export const QuotationStatus = {
+  REQUESTED: 'REQUESTED',
+  QUOTED: 'QUOTED',
+  ACCEPTED: 'ACCEPTED',
+  DECLINED: 'DECLINED',
+  CANCELLED: 'CANCELLED',
+  EXPIRED: 'EXPIRED',
+} as const;
+export type QuotationStatus = (typeof QuotationStatus)[keyof typeof QuotationStatus];
+
+export const OrderStatus = {
+  PREPARING: 'PREPARING',
+  IN_TRANSIT: 'IN_TRANSIT',
+  DELIVERED: 'DELIVERED',
+  CANCELLED: 'CANCELLED',
+} as const;
+export type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus];
+
+export const NotificationKind = {
+  QUOTE: 'QUOTE',
+  ORDER: 'ORDER',
+  MESSAGE: 'MESSAGE',
+  SYSTEM: 'SYSTEM',
+} as const;
+export type NotificationKind = (typeof NotificationKind)[keyof typeof NotificationKind];
+
 /** All shared enums by name, used by the database parity test. */
 export const sharedEnums = {
   UserStatus,
@@ -82,4 +120,9 @@ export const sharedEnums = {
   DocumentType,
   DocumentStatus,
   ClientType,
+  ProductCategory,
+  Incoterm,
+  QuotationStatus,
+  OrderStatus,
+  NotificationKind,
 } as const;

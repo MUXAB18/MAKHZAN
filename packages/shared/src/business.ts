@@ -19,6 +19,8 @@ export const BusinessPermission = {
   PROFILE_MANAGE: 'profile:manage',
   DOCUMENT_MANAGE: 'document:manage',
   VERIFICATION_SUBMIT: 'verification:submit',
+  /** Request/answer quotations, manage products, update orders and message counterparties. */
+  TRADE_MANAGE: 'trade:manage',
 } as const;
 export type BusinessPermission = (typeof BusinessPermission)[keyof typeof BusinessPermission];
 

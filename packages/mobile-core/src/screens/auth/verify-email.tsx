@@ -1,7 +1,7 @@
 import { resendVerificationFormSchema, verifyEmailFormSchema } from '@makhzan/validators';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, AppText, Button, Screen, TextField, TextLink } from '../../components/ui';
+import { Alert, AppText, AuthShell, Button, TextField, TextLink } from '../../components/ui';
 import { useAuthMutation } from '../../features/auth/use-auth-mutation';
 import { sessionManager } from '../../lib/session';
 
@@ -32,16 +32,19 @@ export default function VerifyEmailScreen() {
 
   if (verify.isSuccess) {
     return (
-      <Screen centered>
+      <AuthShell noBack eyebrow="VERIFIED" title="Email confirmed" subtitle="Your account is ready.">
         <Alert tone="success" title="Email confirmed" message="You can now sign in." />
         <Button title="Go to sign in" onPress={() => router.replace('/(auth)/login')} />
-      </Screen>
+      </AuthShell>
     );
   }
 
   return (
-    <Screen scroll>
-      <AppText variant="title">Confirm your email</AppText>
+    <AuthShell
+      eyebrow="ALMOST THERE"
+      title="Confirm your email"
+      footer={<TextLink href="/(auth)/login">Back to sign in</TextLink>}
+    >
       {params.sent === '1' ? (
         <Alert
           tone="success"
@@ -59,6 +62,7 @@ export default function VerifyEmailScreen() {
 
       <TextField
         label="Confirmation code"
+        icon="key"
         value={code}
         onChangeText={setCode}
         autoCapitalize="none"
@@ -76,6 +80,7 @@ export default function VerifyEmailScreen() {
       <AppText variant="label">Did not get the email?</AppText>
       <TextField
         label="Email"
+        icon="mail"
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
@@ -96,7 +101,6 @@ export default function VerifyEmailScreen() {
         loading={resend.isPending}
         onPress={() => void resend.run(email.trim().toLowerCase()).catch(() => undefined)}
       />
-      <TextLink href="/(auth)/login">Back to sign in</TextLink>
-    </Screen>
+    </AuthShell>
   );
 }

@@ -6,6 +6,8 @@ export interface MobileAppConfig {
   role: AccountIntent;
   /** Display name, e.g. "Makhzan Buyer". */
   appName: string;
+  /** Where signed-in users with a business land (the app's own tabs). Defaults to a placeholder. */
+  homeHref?: string;
 }
 
 let current: MobileAppConfig | null = null;

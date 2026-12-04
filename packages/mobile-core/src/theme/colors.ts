@@ -1,21 +1,22 @@
-import { designTokens } from '@makhzan/shared';
-
-const { forest, gold, brand, danger, success, canvas, ink, muted, neutral } = designTokens.colors;
-
-/** Semantic colors for React Native, derived from the shared tokens (change the palette in @makhzan/shared). */
+/** Semantic colors for React Native. Premium palette: deep forest, warm ivory, harvest gold. */
 export const colors = {
-  primary: forest[800],
-  primaryPressed: forest[900],
-  primarySoft: brand[100],
-  accent: gold[500],
-  background: canvas,
-  surface: neutral[0],
-  border: neutral[200],
-  text: ink,
-  textMuted: muted,
-  danger: danger[700],
-  dangerSoft: danger[50],
-  success: success[700],
-  successSoft: success[50],
-  onPrimary: neutral[0],
+  primary: '#0F3D2B',
+  primaryPressed: '#0A2B1E',
+  primaryRaised: '#134A34',
+  primarySoft: '#E4F0E8',
+  leaf: '#3E8E5E',
+  accent: '#E0B04A',
+  accentSoft: '#FBF3DC',
+  accentInk: '#5A4210',
+  background: '#F6F4EC',
+  surface: '#FFFFFF',
+  border: '#D9DDD3',
+  text: '#14201A',
+  textMuted: '#5B675F',
+  onDark: '#BFD6C8',
+  danger: '#B3402F',
+  dangerSoft: '#FBEAE6',
+  success: '#0F3D2B',
+  successSoft: '#E4F0E8',
+  onPrimary: '#FFFFFF',
 } as const;

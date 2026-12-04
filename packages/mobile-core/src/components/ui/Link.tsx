@@ -13,8 +13,10 @@ export function TextLink({ href, children }: { href: Href; children: string }) {
 const styles = StyleSheet.create({
   link: {
     color: theme.colors.primary,
-    fontWeight: '600',
+    fontFamily: 'Poppins_600SemiBold',
     fontSize: 15,
-    paddingVertical: theme.spacing.sm,
+    lineHeight: 22,
+    paddingVertical: 10,
+    textAlign: 'center',
   },
 });

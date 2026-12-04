@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { TOUCH_TARGET, theme } from '../../theme';
 import { AppText } from './AppText';
+import { Icon } from './Icon';
 
 interface Props {
   value: boolean;
@@ -22,7 +23,7 @@ export function CheckboxField({ value, onChange, label, accessibilityLabel, erro
         style={styles.row}
       >
         <View style={[styles.box, value && styles.checked, Boolean(error) && styles.invalid]}>
-          {value ? <AppText style={styles.tick}>✓</AppText> : null}
+          {value ? <Icon name="check" size={16} color={theme.colors.onPrimary} /> : null}
         </View>
         <AppText variant="caption" style={styles.label}>
           {label}
@@ -39,16 +40,11 @@ export function CheckboxField({ value, onChange, label, accessibilityLabel, erro
 
 const styles = StyleSheet.create({
   wrap: { gap: theme.spacing.xs },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: theme.spacing.md,
-    minHeight: TOUCH_TARGET,
-  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md, minHeight: TOUCH_TARGET },
   box: {
-    width: 24,
-    height: 24,
-    borderRadius: 6,
+    width: 26,
+    height: 26,
+    borderRadius: 8,
     borderWidth: 2,
     borderColor: theme.colors.border,
     alignItems: 'center',
@@ -57,6 +53,5 @@ const styles = StyleSheet.create({
   },
   checked: { backgroundColor: theme.colors.primary, borderColor: theme.colors.primary },
   invalid: { borderColor: theme.colors.danger },
-  tick: { color: theme.colors.onPrimary, fontSize: 14, lineHeight: 16, fontWeight: '700' },
   label: { flex: 1, color: theme.colors.text },
 });

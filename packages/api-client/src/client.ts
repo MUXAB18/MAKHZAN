@@ -7,6 +7,13 @@ import {
   type Page,
 } from '@makhzan/shared';
 import { AuthApi } from './auth';
+import {
+  ConversationsApi,
+  NotificationsApi,
+  OrdersApi,
+  ProductsApi,
+  QuotationsApi,
+} from './marketplace';
 import { BusinessesApi, BuyersApi, SuppliersApi, VerificationAdminApi } from './business';
 import { AdminApi, MeApi } from './dashboard';
 import { AbortedError, ApiError, InvalidResponseError, NetworkError, TimeoutError } from './errors';
@@ -41,6 +48,11 @@ export class ApiClient {
   readonly businesses = new BusinessesApi(this);
   readonly buyers = new BuyersApi(this);
   readonly suppliers = new SuppliersApi(this);
+  readonly products = new ProductsApi(this);
+  readonly quotations = new QuotationsApi(this);
+  readonly orders = new OrdersApi(this);
+  readonly conversations = new ConversationsApi(this);
+  readonly notifications = new NotificationsApi(this);
   /** Platform administrators only. */
   readonly verification = new VerificationAdminApi(this);
 

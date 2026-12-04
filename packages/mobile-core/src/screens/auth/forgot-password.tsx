@@ -1,6 +1,6 @@
 import { forgotPasswordFormSchema, type ForgotPasswordFormValues } from '@makhzan/validators';
 import { FormTextField, useZodForm } from '../../components/forms';
-import { Alert, AppText, Button, Screen, TextLink } from '../../components/ui';
+import { Alert, AppText, AuthShell, Button, TextLink } from '../../components/ui';
 import { useAuthMutation } from '../../features/auth/use-auth-mutation';
 import { sessionManager } from '../../lib/session';
 
@@ -22,9 +22,12 @@ export default function ForgotPasswordScreen() {
   });
 
   return (
-    <Screen scroll>
-      <AppText variant="title">Reset your password</AppText>
-      <AppText muted>Enter your email and we will send you a reset link.</AppText>
+    <AuthShell
+      eyebrow="RECOVERY"
+      title="Reset your password"
+      subtitle="Enter your email and we will send you a reset link."
+      footer={<TextLink href="/(auth)/login">Back to sign in</TextLink>}
+    >
       {request.isSuccess ? (
         <>
           <Alert tone="success" title="Check your inbox" message={request.data.message} />
@@ -38,6 +41,7 @@ export default function ForgotPasswordScreen() {
           <FormTextField
             control={control}
             name="email"
+            icon="mail"
             label="Email"
             keyboardType="email-address"
             autoCapitalize="none"
@@ -52,7 +56,6 @@ export default function ForgotPasswordScreen() {
           />
         </>
       )}
-      <TextLink href="/(auth)/login">Back to sign in</TextLink>
-    </Screen>
+    </AuthShell>
   );
 }

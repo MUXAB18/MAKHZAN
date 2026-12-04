@@ -17,3 +17,11 @@ export { default as AppLayout } from './screens/app/app-layout';
 export { default as HomeScreen } from './screens/app/index';
 export { default as CreateBusinessScreen } from './screens/app/create-business';
 export { default as SelectBusinessScreen } from './screens/app/select-business';
+
+// Design system and building blocks for the apps' own screens.
+export * from './components/ui';
+export { colors } from './theme/colors';
+export { theme, spacing, radii, fonts, shadows, typography, TOUCH_TARGET } from './theme';
+export { useSessionStore } from './stores/session-store';
+export { default as NotFoundScreen } from './screens/system/not-found';
+export { AppErrorScreen } from './screens/system/error-screen';

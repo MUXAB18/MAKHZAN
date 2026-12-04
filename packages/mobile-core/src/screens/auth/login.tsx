@@ -1,7 +1,8 @@
 import { loginFormSchema, type LoginFormValues } from '@makhzan/validators';
 import { useRouter } from 'expo-router';
+import { View } from 'react-native';
 import { FormTextField, useZodForm } from '../../components/forms';
-import { Alert, AppText, Button, Screen, TextLink } from '../../components/ui';
+import { Alert, AuthShell, Button, TextLink } from '../../components/ui';
 import { useAuthMutation } from '../../features/auth/use-auth-mutation';
 import { useSessionStore } from '../../stores/session-store';
 
@@ -30,9 +31,12 @@ export default function LoginScreen() {
   const unverified = login.error?.kind === 'unverified';
 
   return (
-    <Screen scroll>
-      <AppText variant="title">Welcome back</AppText>
-      <AppText muted>Sign in to your Makhzan account.</AppText>
+    <AuthShell
+      eyebrow="SIGN IN"
+      title="Welcome back"
+      subtitle="Pick up your quotes and orders where you left off."
+      footer={<TextLink href="/(auth)/register">New to Makhzan? Create an account</TextLink>}
+    >
       {endedReason ? (
         <Alert tone="info" message="Your session has ended. Please sign in again." />
       ) : null}
@@ -40,6 +44,7 @@ export default function LoginScreen() {
         control={control}
         name="email"
         label="Email"
+        icon="mail"
         keyboardType="email-address"
         autoCapitalize="none"
         autoComplete="username"
@@ -50,12 +55,16 @@ export default function LoginScreen() {
         control={control}
         name="password"
         label="Password"
+        icon="lock"
         secure
         autoComplete="current-password"
         textContentType="password"
         returnKeyType="go"
         onSubmitEditing={() => void onSubmit()}
       />
+      <View style={{ alignItems: 'flex-end', marginTop: -10 }}>
+        <TextLink href="/(auth)/forgot-password">Forgot password?</TextLink>
+      </View>
       <Alert tone="error" message={login.error?.message} />
       {unverified ? (
         <Button
@@ -70,8 +79,6 @@ export default function LoginScreen() {
         />
       ) : null}
       <Button title="Sign in" loading={login.isPending} onPress={() => void onSubmit()} />
-      <TextLink href="/(auth)/forgot-password">Forgot password?</TextLink>
-      <TextLink href="/(auth)/register">New to Makhzan? Create an account</TextLink>
-    </Screen>
+    </AuthShell>
   );
 }

@@ -6,3 +6,4 @@ export * from './errors';
 export * from './session';
 export * from './types';
 export * from './user-message';
+export * from './marketplace';

@@ -109,9 +109,13 @@ Additional integrity rules (hand-written SQL in `20261112110100_business_managem
 
 Multi-step writes (business + OWNER membership + platform role + audit entry; membership changes; verification decisions) run in one transaction. Membership and verification changes first take a row lock on the business (`SELECT … FOR UPDATE`) so rules such as "keep one active owner" and the status transition table cannot race.
 
+### Marketplace model (`20261203171919_marketplace`)
+
+`products` (a supplier business's listings; price range per MT, MOQ in MT, lead time), `quotations` (a buyer business's request and the supplier's priced answer), `orders` (created when a quotation is accepted; price terms are copied; `orderNumber` is an autoincrement shown as `MK-<n>`), `conversations` (one per buyer/supplier pair) with `messages`, and `notifications` (per user). Trading parties are **businesses**, never users; users are only "who acted". Foreign keys to businesses/products are `RESTRICT` (soft-delete products instead of removing them). CHECK constraints guard prices, quantities, lead times, a priced quotation always carrying its price and expiry, non-blank messages, and a business not conversing with itself. A `QUOTED` quotation whose `validUntil` has passed is **reported** as `EXPIRED` by the API (no background job).
+
 ### Not yet modeled (later phases)
 
-Products and categories, purchase requests, quotations, orders, inventory/warehouses, inspections, shipments, payments, chat, notifications. Each arrives with its own phase and migration. Auth events are audited through `AuditService`; other modules should do the same.
+Inventory/warehouses, inspections, shipment tracking details, payments, product images, reviews/ratings. Each arrives with its own phase and migration. (Products, quotations, orders, chat and notifications are modelled: see below.) Auth events are audited through `AuditService`; other modules should do the same.
 
 ## Seed data
 
@@ -176,3 +180,4 @@ Integration tests (`packages/database/src/*.integration.test.ts`) run against `D
 - `20261112101800_client_type` – adds the `client_type` enum (`MOBILE`, `WEB`, `ADMIN`) and `refresh_tokens.clientType` (existing sessions backfilled as `MOBILE`).
 - `20261112110000_business_status_values` – renames `business_status.PENDING_VERIFICATION` to `PENDING_REVIEW` in place and adds `NOT_SUBMITTED` and `UNDER_REVIEW`. Separate from the next file because PostgreSQL cannot use a new enum value in the transaction that adds it.
 - `20261112110100_business_management` – Phase 6: `business_type` and `membership_status` enums; `businesses.type` (backfilled from existing profiles), `submittedAt`, `rejectionReason`, `verifiedAt/ById` renamed to `reviewedAt/ById`; membership `status`/`joinedAt`/`invitedById` (existing members backfilled `joinedAt = createdAt`, status `ACTIVE`); profile columns described above (two column renames keep their data); `audit_logs.businessId`; indexes and CHECK constraints. Applied with `migrate deploy`; **no data was dropped or reset** (verified: `prisma migrate diff` reports no drift).
+- `20261203171919_marketplace` – enums `product_category`, `incoterm`, `quotation_status`, `order_status`, `notification_kind`; tables `products`, `quotations`, `orders`, `conversations`, `messages`, `notifications`; CHECK constraints. Additive only.

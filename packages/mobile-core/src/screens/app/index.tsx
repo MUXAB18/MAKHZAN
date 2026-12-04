@@ -34,6 +34,8 @@ export default function AppIndex() {
   });
   if (destination.kind === 'onboarding') return <Redirect href="/(app)/create-business" />;
   if (destination.kind === 'select-business') return <Redirect href="/(app)/select-business" />;
+  const { homeHref } = getAppConfig();
+  if (homeHref) return <Redirect href={homeHref as never} />;
   return <AreaPlaceholder business={destination.business} />;
 }
 

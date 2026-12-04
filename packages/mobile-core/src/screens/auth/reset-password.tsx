@@ -1,7 +1,7 @@
 import { resetPasswordFormSchema, type ResetPasswordFormValues } from '@makhzan/validators';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { FormTextField, useZodForm } from '../../components/forms';
-import { Alert, AppText, Button, Screen, TextLink } from '../../components/ui';
+import { Alert, AuthShell, Button, TextLink } from '../../components/ui';
 import { useAuthMutation } from '../../features/auth/use-auth-mutation';
 import { sessionManager } from '../../lib/session';
 
@@ -31,22 +31,24 @@ export default function ResetPasswordScreen() {
 
   if (reset.isSuccess) {
     return (
-      <Screen centered>
+      <AuthShell noBack eyebrow="ALL SET" title="Password updated" subtitle="Your account is secure again.">
         <Alert tone="success" title="Password updated" message="Sign in with your new password." />
         <Button title="Go to sign in" onPress={() => router.replace('/(auth)/login')} />
-      </Screen>
+      </AuthShell>
     );
   }
 
   return (
-    <Screen scroll>
-      <AppText variant="title">Choose a new password</AppText>
-      <AppText muted>
-        Whether the reset code is genuine and still valid is checked when you submit.
-      </AppText>
+    <AuthShell
+      eyebrow="RECOVERY"
+      title="Choose a new password"
+      subtitle="The reset code is checked when you submit."
+      footer={<TextLink href="/(auth)/login">Back to sign in</TextLink>}
+    >
       <FormTextField
         control={control}
         name="token"
+        icon="key"
         label="Reset code"
         autoCapitalize="none"
         autoCorrect={false}
@@ -55,6 +57,7 @@ export default function ResetPasswordScreen() {
       <FormTextField
         control={control}
         name="password"
+        icon="lock"
         label="New password"
         secure
         autoComplete="new-password"
@@ -64,6 +67,7 @@ export default function ResetPasswordScreen() {
       <FormTextField
         control={control}
         name="confirmPassword"
+        icon="lock"
         label="Confirm new password"
         secure
         autoComplete="new-password"
@@ -74,7 +78,6 @@ export default function ResetPasswordScreen() {
       {reset.error?.kind === 'validation' ? (
         <TextLink href="/(auth)/forgot-password">Request a new link</TextLink>
       ) : null}
-      <TextLink href="/(auth)/login">Back to sign in</TextLink>
-    </Screen>
+    </AuthShell>
   );
 }

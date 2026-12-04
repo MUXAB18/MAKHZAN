@@ -126,4 +126,105 @@ export async function seedDevData(prisma: PrismaClient): Promise<void> {
       uploadedById: supplierUser.id,
     },
   });
+
+  await seedMarketplace(prisma, supplierBusiness.id);
+}
+
+/** Fictional verified suppliers and their listings, so the apps have a catalogue to browse. */
+async function seedMarketplace(prisma: PrismaClient, devSupplierBusinessId: string): Promise<void> {
+  // The dev supplier account trades out of this business, so it must be verified.
+  await prisma.business.update({
+    where: { id: devSupplierBusinessId },
+    data: { status: BusinessStatus.VERIFIED, tradeName: 'Punjab Agro Exports' },
+  });
+
+  const supplier = async (reg: string, tradeName: string, city: string) =>
+    prisma.business.upsert({
+      where: { country_registrationNumber: { country: 'PK', registrationNumber: reg } },
+      update: { status: BusinessStatus.VERIFIED },
+      create: {
+        legalName: `${tradeName} (Pvt) Ltd`,
+        tradeName,
+        country: 'PK',
+        city,
+        registrationNumber: reg,
+        type: BusinessType.SUPPLIER,
+        status: BusinessStatus.VERIFIED,
+      },
+    });
+  const sindh = await supplier('DEV-PK-0102', 'Sindh Fresh Co.', 'Mirpurkhas');
+  const kunri = await supplier('DEV-PK-0103', 'Kunri Spice House', 'Kunri');
+  const sargodha = await supplier('DEV-PK-0104', 'Sargodha Orchards', 'Sargodha');
+
+  const listings = [
+    {
+      by: devSupplierBusinessId,
+      name: '1121 Basmati Rice, extra long grain',
+      category: 'RICE',
+      origin: 'Punjab',
+      packaging: '25 kg bags',
+      priceFrom: '1150',
+      priceTo: '1240',
+      moq: '25',
+      min: 14,
+      max: 21,
+    },
+    {
+      by: sindh.id,
+      name: 'Sindhri Mangoes, grade A',
+      category: 'FRUIT',
+      origin: 'Sindh',
+      packaging: '5 kg cartons',
+      priceFrom: '940',
+      priceTo: '1020',
+      moq: '10',
+      min: 7,
+      max: 10,
+    },
+    {
+      by: kunri.id,
+      name: 'Red chilli, whole dried',
+      category: 'SPICES',
+      origin: 'Sindh',
+      packaging: '20 kg sacks',
+      priceFrom: '2100',
+      priceTo: '2300',
+      moq: '5',
+      min: 10,
+      max: 14,
+    },
+    {
+      by: sargodha.id,
+      name: 'Kinnow citrus, export grade',
+      category: 'CITRUS',
+      origin: 'Punjab',
+      packaging: '10 kg cartons',
+      priceFrom: '620',
+      priceTo: '700',
+      moq: '20',
+      min: 7,
+      max: 12,
+    },
+  ] as const;
+  for (const l of listings) {
+    const existing = await prisma.product.findFirst({
+      where: { supplierBusinessId: l.by, name: l.name },
+      select: { id: true },
+    });
+    if (existing) continue;
+    await prisma.product.create({
+      data: {
+        supplierBusinessId: l.by,
+        name: l.name,
+        category: l.category,
+        origin: l.origin,
+        packaging: l.packaging,
+        priceFrom: l.priceFrom,
+        priceTo: l.priceTo,
+        moq: l.moq,
+        leadTimeMinDays: l.min,
+        leadTimeMaxDays: l.max,
+      },
+    });
+  }
 }

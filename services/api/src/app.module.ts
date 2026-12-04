@@ -19,6 +19,11 @@ import { AuthorizationGuard } from './modules/auth/guards/authorization.guard.js
 import { JwtAuthGuard } from './modules/auth/guards/jwt-auth.guard.js';
 import { EmailModule } from './modules/email/email.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { ChatModule } from './modules/chat/chat.module.js';
+import { NotificationsModule } from './modules/notifications/notifications.module.js';
+import { OrdersModule } from './modules/orders/orders.module.js';
+import { ProductsModule } from './modules/products/products.module.js';
+import { QuotationsModule } from './modules/quotations/quotations.module.js';
 import { MeModule } from './modules/me/me.module.js';
 
 @Module({
@@ -45,6 +50,11 @@ import { MeModule } from './modules/me/me.module.js';
     BuyersModule,
     SuppliersModule,
     BusinessVerificationModule,
+    NotificationsModule,
+    ProductsModule,
+    QuotationsModule,
+    OrdersModule,
+    ChatModule,
     HealthModule,
   ],
   providers: [

@@ -8,6 +8,12 @@ export type {
   BusinessDocument,
   BusinessMember,
   BuyerProfile,
+  Conversation,
+  Message,
+  Notification,
+  Order,
+  Product,
+  Quotation,
   SupplierProfile,
   User,
 } from './generated/client';

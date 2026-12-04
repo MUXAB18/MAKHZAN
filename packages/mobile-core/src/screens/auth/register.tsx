@@ -7,7 +7,7 @@ import {
 import { useRouter } from 'expo-router';
 import { Controller } from 'react-hook-form';
 import { FormTextField, useZodForm } from '../../components/forms';
-import { Alert, AppText, Button, CheckboxField, Screen, TextLink } from '../../components/ui';
+import { Alert, AuthShell, Button, CheckboxField, TextLink } from '../../components/ui';
 import { useAuthMutation } from '../../features/auth/use-auth-mutation';
 import { sessionManager } from '../../lib/session';
 
@@ -45,11 +45,16 @@ export default function RegisterScreen() {
   });
 
   return (
-    <Screen scroll>
-      <AppText variant="title">Create your account</AppText>
+    <AuthShell
+      eyebrow="CREATE ACCOUNT"
+      title="Join Makhzan"
+      subtitle="Verified suppliers and buyers, one marketplace."
+      footer={<TextLink href="/(auth)/login">Already registered? Sign in</TextLink>}
+    >
       <FormTextField
         control={control}
         name="fullName"
+        icon="user"
         label="Full name"
         autoComplete="name"
         textContentType="name"
@@ -58,6 +63,7 @@ export default function RegisterScreen() {
       <FormTextField
         control={control}
         name="email"
+        icon="mail"
         label="Email"
         keyboardType="email-address"
         autoCapitalize="none"
@@ -68,6 +74,7 @@ export default function RegisterScreen() {
       <FormTextField
         control={control}
         name="phone"
+        icon="phone"
         label="Phone (optional)"
         keyboardType="phone-pad"
         autoComplete="tel"
@@ -78,6 +85,7 @@ export default function RegisterScreen() {
       <FormTextField
         control={control}
         name="password"
+        icon="lock"
         label="Password"
         secure
         autoComplete="new-password"
@@ -87,6 +95,7 @@ export default function RegisterScreen() {
       <FormTextField
         control={control}
         name="confirmPassword"
+        icon="lock"
         label="Confirm password"
         secure
         autoComplete="new-password"
@@ -107,7 +116,6 @@ export default function RegisterScreen() {
       />
       <Alert tone="error" message={register.error?.message} />
       <Button title="Create account" loading={register.isPending} onPress={() => void onSubmit()} />
-      <TextLink href="/(auth)/login">Already registered? Sign in</TextLink>
-    </Screen>
+    </AuthShell>
   );
 }

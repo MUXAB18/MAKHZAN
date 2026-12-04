@@ -8,5 +8,6 @@ export * from './countries';
 export * from './dashboard';
 export * from './design-tokens';
 export * from './enums';
+export * from './marketplace';
 export * from './errors';
 export * from './pagination';

@@ -81,6 +81,15 @@ export async function createTestApp(
           ],
         },
       });
+      // Marketplace rows reference businesses with ON DELETE RESTRICT: remove children first.
+      const party = {
+        OR: [{ buyerBusinessId: { in: businessIds } }, { supplierBusinessId: { in: businessIds } }],
+      };
+      await prisma.message.deleteMany({ where: { senderBusinessId: { in: businessIds } } });
+      await prisma.conversation.deleteMany({ where: party });
+      await prisma.order.deleteMany({ where: party });
+      await prisma.quotation.deleteMany({ where: party });
+      await prisma.product.deleteMany({ where: { supplierBusinessId: { in: businessIds } } });
       await prisma.businessDocument.deleteMany({ where: { businessId: { in: businessIds } } });
       await prisma.business.deleteMany({ where: { id: { in: businessIds } } });
       await prisma.user.deleteMany({ where: { id: { in: ids } } }); // tokens cascade
