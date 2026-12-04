@@ -4,3 +4,53 @@
 
 /* Tailwind must also scan the shared UI package for class names. */
 @source '../../../../packages/ui/src';
+
+/* ───────────── Motion ─────────────
+   Everything is CSS-only and switched off for people who ask for reduced motion. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes grow-up {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes grow-right {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Staggered entrance: set --i (0, 1, 2…) on the element. */
+.anim-in {
+  animation: rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+.anim-fade { animation: fade 0.4s ease-out both; animation-delay: calc(var(--i, 0) * 50ms); }
+.anim-bar {
+  transform-origin: bottom;
+  animation: grow-up 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(0.3s + var(--i, 0) * 60ms);
+}
+.anim-fill {
+  transform-origin: left;
+  animation: grow-right 1s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both;
+}
+
+/* Interactions: cards lift, rows highlight, buttons press. */
+.lift { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease; }
+.lift:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -22px rgba(16, 58, 40, 0.45); }
+tbody tr { transition: background-color 0.2s ease; }
+tbody tr:hover { background-color: rgba(15, 61, 43, 0.04); }
+a, button, summary { transition-property: color, background-color, border-color, transform, box-shadow, opacity; transition-duration: 0.2s; transition-timing-function: ease; }
+button:not(:disabled):active, a[class*='rounded-full']:active { transform: scale(0.97); }
+html { scroll-behavior: smooth; }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-in, .anim-fade, .anim-bar, .anim-fill { animation: none; }
+  .lift, .lift:hover { transition: none; transform: none; }
+  html { scroll-behavior: auto; }
+}

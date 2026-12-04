@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Animated, Pressable, View } from 'react-native';
+import { Alert, Animated, View } from 'react-native';
 import {
   AppText,
   Avatar,
@@ -7,16 +7,17 @@ import {
   FloatingBar,
   Icon,
   ProductArt,
+  StateView,
   Surface,
   theme,
   useGrow,
-} from '@makhzan/mobile-core';
+  useQuotation,
+  useQuotationAction,
+  useStartConversation, PressableScale } from '@makhzan/mobile-core';
 import { BackButton } from '../components/BackButton';
 import { Page } from '../components/Page';
-import { QUOTES, money } from '../data/sample';
+import { money, toQuote, type Quote } from '../data/sample';
 import { useCurrency } from '../state/prefs';
-
-const INCLUDED = ['Sea freight to Jebel Ali', 'Marine cargo insurance', 'Quality inspection report', 'Export documents'];
 
 function TimeBar({ used }: { used: number }) {
   const grow = useGrow(used);
@@ -36,36 +37,58 @@ function Line({ k, v, strong, last }: { k: string; v: string; strong?: boolean; 
   );
 }
 
-export default function QuoteDetailScreen() {
+const fmt = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+
+function Detail({ q }: { q: Quote }) {
   useCurrency();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const q = QUOTES.find((x) => x.id === id && x.status === 'ready') ?? QUOTES[0]!;
   const router = useRouter();
-  const go = (path: string) => router.push(path as never);
+  const accept = useQuotationAction('accept');
+  const decline = useQuotationAction('decline');
+  const cancel = useQuotationAction('cancel');
+  const chat = useStartConversation();
+  const busy = accept.isPending || decline.isPending || cancel.isPending;
+  const error = (accept.error ?? decline.error ?? cancel.error) as Error | null;
 
-  const goods = q.qty * q.product.priceFrom;
-  const extras = q.total - goods;
-  const freight = Math.round(extras * 0.8);
-  const insurance = extras - freight;
-  const advance = Math.round(q.total * 0.3);
+  const message = () =>
+    chat.mutate(q.product.supplierId, {
+      onSuccess: (c) => router.push({ pathname: '/messages' as never, params: { c: c.id } }),
+    });
 
-  const accept = () =>
-    Alert.alert('Accept this offer?', `You are agreeing to buy ${q.qty} MT for ${money(q.total)}. The supplier will confirm your order.`, [
+  const onAccept = () =>
+    Alert.alert('Accept this offer?', `You are agreeing to buy ${q.qty} MT for ${money(q.total)}. The supplier will be notified and an order is created.`, [
       { text: 'Not yet', style: 'cancel' },
-      { text: 'Accept offer', onPress: () => router.replace('/orders' as never) },
+      {
+        text: 'Accept offer',
+        onPress: () =>
+          accept.mutate(q.id, {
+            onSuccess: (r) => {
+              const orderId = (r as { orderId?: string | null }).orderId;
+              router.replace((orderId ? `/order/${orderId}` : '/orders') as never);
+            },
+          }),
+      },
     ]);
-  const decline = () =>
+  const onDecline = () =>
     Alert.alert('Decline this offer?', 'The supplier will be told you are not going ahead.', [
       { text: 'Keep it', style: 'cancel' },
-      { text: 'Decline', style: 'destructive', onPress: () => router.back() },
+      { text: 'Decline', style: 'destructive', onPress: () => decline.mutate(q.id, { onSuccess: () => router.back() }) },
     ]);
+  const onCancel = () =>
+    Alert.alert('Cancel this request?', 'The supplier will no longer be asked to quote.', [
+      { text: 'Keep it', style: 'cancel' },
+      { text: 'Cancel request', style: 'destructive', onPress: () => cancel.mutate(q.id, { onSuccess: () => router.back() }) },
+    ]);
+
+  const ready = q.state === 'QUOTED';
+  const waiting = q.state === 'REQUESTED';
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <Page bottomSpace={150}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <BackButton />
-          <Chip label={q.left} tone="gold" />
+          <Chip label={q.left} tone={ready ? 'gold' : 'green'} />
         </View>
 
         <Surface dark style={{ padding: 22, gap: 6, overflow: 'hidden', borderRadius: 32 }}>
@@ -74,102 +97,97 @@ export default function QuoteDetailScreen() {
             <ProductArt kind={q.product.kind} size={48} />
             <View style={{ flex: 1 }}>
               <AppText variant="label" style={{ color: '#fff' }} numberOfLines={1}>{q.product.name.split(',')[0]}</AppText>
-              <AppText variant="caption" style={{ color: theme.colors.onDark }}>{q.qty} MT · {q.terms} Jebel Ali</AppText>
+              <AppText variant="caption" style={{ color: theme.colors.onDark }}>{q.qty} MT · {q.terms} {q.port}</AppText>
             </View>
           </View>
-          <AppText variant="caption" style={{ marginTop: 10, color: '#A9C9B8', fontWeight: '700', letterSpacing: 1.2 }}>TOTAL OFFER</AppText>
-          <AppText style={{ fontFamily: theme.fonts.display, fontSize: 52, lineHeight: 58, color: '#fff' }}>{money(q.total)}</AppText>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <AppText variant="caption" style={{ color: theme.colors.onDark }}>{money(q.product.priceFrom)} per MT</AppText>
-            <View style={{ height: 24, paddingHorizontal: 10, borderRadius: 12, backgroundColor: 'rgba(224,176,74,0.22)', justifyContent: 'center' }}>
-              <AppText variant="caption" style={{ color: theme.colors.accent, fontWeight: '700' }}>3% below market</AppText>
+          <AppText variant="caption" style={{ marginTop: 10, color: '#A9C9B8', fontWeight: '700', letterSpacing: 1.2 }}>{q.total > 0 ? 'TOTAL OFFER' : 'AWAITING OFFER'}</AppText>
+          <AppText style={{ fontFamily: theme.fonts.display, fontSize: 52, lineHeight: 58, color: '#fff' }}>{q.total > 0 ? money(q.total) : '—'}</AppText>
+          {q.unitPrice > 0 ? <AppText variant="caption" style={{ color: theme.colors.onDark }}>{money(q.unitPrice)} per MT</AppText> : null}
+          {ready ? (
+            <View style={{ marginTop: 14, gap: 6 }}>
+              <TimeBar used={q.used} />
+              <AppText variant="caption" style={{ color: theme.colors.onDark }}>Valid until {fmt(q.validUntil)} · {q.left}</AppText>
             </View>
-          </View>
-          <View style={{ marginTop: 14, gap: 6 }}>
-            <TimeBar used={q.used} />
-            <AppText variant="caption" style={{ color: theme.colors.onDark }}>Offer valid for 7 days · {q.left}</AppText>
-          </View>
+          ) : null}
         </Surface>
 
         <Surface style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
           <Avatar initials={q.product.initials} size={50} />
           <View style={{ flex: 1 }}>
             <AppText variant="label" style={{ fontSize: 16 }}>{q.product.supplier}</AppText>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-              <Icon name="shield" size={14} filled color={theme.colors.leaf} />
-              <AppText variant="caption" style={{ color: theme.colors.primary, fontWeight: '600' }}>Verified · {q.product.city}</AppText>
-            </View>
+            <AppText variant="caption" muted>{waiting ? 'Reviewing your request' : 'Your supplier'}</AppText>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Message supplier" onPress={() => go('/messages')} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: theme.colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+          <PressableScale accessibilityRole="button" accessibilityLabel="Message supplier" onPress={message} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: theme.colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="chat" size={21} color={theme.colors.primary} />
-          </Pressable>
+          </PressableScale>
         </Surface>
 
         <View>
-          <AppText style={{ fontFamily: theme.fonts.display, fontSize: 22, marginBottom: 10 }} accessibilityRole="header">Offer breakdown</AppText>
+          <AppText style={{ fontFamily: theme.fonts.display, fontSize: 22, marginBottom: 10 }} accessibilityRole="header">Your request</AppText>
           <Surface style={{ paddingVertical: 2 }}>
-            <Line k={`Goods (${q.qty} MT)`} v={money(goods)} />
-            <Line k="Freight to Jebel Ali" v={money(freight)} />
-            <Line k="Insurance" v={money(insurance)} />
-            <Line k="Total" v={money(q.total)} strong last />
+            <Line k="Quantity" v={`${q.qty} MT`} />
+            <Line k="Trade terms" v={q.terms} />
+            <Line k="Deliver to" v={q.port} />
+            <Line k="Needed by" v={fmt(q.neededBy)} />
+            <Line k="Requested" v={fmt(q.createdAt)} last />
           </Surface>
         </View>
 
-        <View>
-          <AppText style={{ fontFamily: theme.fonts.display, fontSize: 22, marginBottom: 10 }} accessibilityRole="header">Payment and delivery</AppText>
-          <Surface style={{ gap: 14 }}>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1, padding: 12, borderRadius: 18, backgroundColor: theme.colors.primarySoft }}>
-                <AppText variant="caption" style={{ color: theme.colors.primary, fontWeight: '700' }}>ON ACCEPTING · 30%</AppText>
-                <AppText style={{ fontFamily: theme.fonts.display, fontSize: 22, lineHeight: 28, color: theme.colors.primary }}>{money(advance)}</AppText>
-              </View>
-              <View style={{ flex: 1, padding: 12, borderRadius: 18, backgroundColor: theme.colors.accentSoft }}>
-                <AppText variant="caption" style={{ color: theme.colors.accentInk, fontWeight: '700' }}>ON B/L · 70%</AppText>
-                <AppText style={{ fontFamily: theme.fonts.display, fontSize: 22, lineHeight: 28, color: theme.colors.accentInk }}>{money(q.total - advance)}</AppText>
-              </View>
-            </View>
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Icon name="time" size={20} color={theme.colors.primary} />
-                <View><AppText variant="caption" muted>Ready to ship</AppText><AppText variant="label">18 Jan 2027</AppText></View>
-              </View>
-              <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <Icon name="ship" size={20} color={theme.colors.primary} />
-                <View><AppText variant="caption" muted>Route</AppText><AppText variant="label">Karachi – Jebel Ali</AppText></View>
-              </View>
-            </View>
-          </Surface>
-        </View>
+        {q.total > 0 ? (
+          <View>
+            <AppText style={{ fontFamily: theme.fonts.display, fontSize: 22, marginBottom: 10 }} accessibilityRole="header">Offer</AppText>
+            <Surface style={{ paddingVertical: 2 }}>
+              <Line k={`${q.qty} MT × ${money(q.unitPrice)}`} v={money(q.total)} />
+              <Line k="Total" v={money(q.total)} strong last />
+            </Surface>
+          </View>
+        ) : null}
 
-        <View>
-          <AppText style={{ fontFamily: theme.fonts.display, fontSize: 22, marginBottom: 10 }} accessibilityRole="header">What is included</AppText>
-          <Surface style={{ gap: 12 }}>
-            {INCLUDED.map((t) => (
-              <View key={t} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon name="check" size={14} color="#fff" />
-                </View>
-                <AppText>{t}</AppText>
-              </View>
-            ))}
-          </Surface>
-        </View>
+        {q.note ? (
+          <View>
+            <AppText style={{ fontFamily: theme.fonts.display, fontSize: 22, marginBottom: 10 }} accessibilityRole="header">Note from the supplier</AppText>
+            <Surface><AppText>{q.note}</AppText></Surface>
+          </View>
+        ) : null}
 
-        <Pressable accessibilityRole="button" onPress={() => go('/messages')} style={{ height: 54, borderRadius: 27, borderWidth: 1.5, borderColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
-          <Icon name="chat" size={20} color={theme.colors.primary} />
-          <AppText variant="label" style={{ color: theme.colors.primary }}>Ask or negotiate</AppText>
-        </Pressable>
+        {error ? <AppText accessibilityRole="alert" style={{ color: theme.colors.danger }}>{error.message}</AppText> : null}
+
+        {q.orderId ? (
+          <PressableScale accessibilityRole="button" onPress={() => router.push(`/order/${q.orderId}` as never)} style={{ height: 54, borderRadius: 27, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
+            <Icon name="box" size={20} color="#fff" />
+            <AppText variant="label" style={{ color: '#fff' }}>View order</AppText>
+          </PressableScale>
+        ) : null}
       </Page>
 
-      <FloatingBar>
-        <Pressable accessibilityRole="button" onPress={decline} style={{ width: 112, height: 56, borderRadius: 28, backgroundColor: theme.colors.background, alignItems: 'center', justifyContent: 'center' }}>
-          <AppText variant="label" style={{ fontSize: 15 }}>Decline</AppText>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={accept} style={{ flex: 1, height: 56, borderRadius: 28, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
-          <Icon name="check" size={20} color="#fff" />
-          <AppText style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Accept offer</AppText>
-        </Pressable>
-      </FloatingBar>
+      {ready ? (
+        <FloatingBar>
+          <PressableScale accessibilityRole="button" disabled={busy} onPress={onDecline} style={{ width: 112, height: 56, borderRadius: 28, backgroundColor: theme.colors.background, alignItems: 'center', justifyContent: 'center' }}>
+            <AppText variant="label" style={{ fontSize: 15 }}>Decline</AppText>
+          </PressableScale>
+          <PressableScale accessibilityRole="button" disabled={busy} onPress={onAccept} style={{ flex: 1, height: 56, borderRadius: 28, backgroundColor: theme.colors.primary, opacity: busy ? 0.6 : 1, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
+            <Icon name="check" size={20} color="#fff" />
+            <AppText style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>{accept.isPending ? 'Accepting…' : 'Accept offer'}</AppText>
+          </PressableScale>
+        </FloatingBar>
+      ) : waiting ? (
+        <FloatingBar>
+          <PressableScale accessibilityRole="button" disabled={busy} onPress={onCancel} style={{ flex: 1, height: 56, borderRadius: 28, backgroundColor: theme.colors.background, alignItems: 'center', justifyContent: 'center' }}>
+            <AppText variant="label" style={{ fontSize: 15 }}>Cancel request</AppText>
+          </PressableScale>
+        </FloatingBar>
+      ) : null}
+    </View>
+  );
+}
+
+export default function QuoteDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const live = useQuotation(id);
+  if (live.data) return <Detail q={toQuote(live.data)} />;
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.colors.background, justifyContent: 'center' }}>
+      <StateView icon="doc" title={live.isError ? 'Quotation not found' : 'Loading quotation'} message={live.isError ? 'It may have been removed.' : 'Fetching the latest offer.'} />
     </View>
   );
 }

@@ -1,107 +1,105 @@
-import { StatCard } from '@makhzan/ui';
-import { BusinessStatus, DocumentStatus, UserStatus, type AdminOverview } from '@makhzan/shared';
-import Link from 'next/link';
+import type { AdminMarketplaceOverview, AdminOverview } from '@makhzan/shared';
 import {
-  DocumentsAwaitingReview,
+  ActivityChart,
   ErrorNote,
-  LatestUsers,
-  PageHeader,
-  RecentBusinesses,
-  SignupsChart,
-  StatusGauge,
+  LatestBusinesses,
+  PlatformCard,
+  RecentOrders,
+  ReviewProgress,
+  StatTile,
 } from '@/components/dashboard';
 import { getApi } from '@/lib/api';
+import { requireUser } from '@/lib/auth';
 import { load } from '@/lib/list';
 
-const link = (href: string) =>
-  function CardLink({ className, children }: { className: string; children: React.ReactNode }) {
-    return (
-      <Link href={href} className={className}>
-        {children}
-      </Link>
-    );
-  };
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+};
 
 export default async function OverviewPage() {
-  const result = await load(async () => (await getApi()).admin.overview());
+  const api = await getApi();
+  const [user, result, market] = await Promise.all([
+    requireUser(),
+    load(async () => api.admin.overview()),
+    // Trade data needs its own permission: the rest of the dashboard still works without it.
+    load(async () => api.admin.marketplaceOverview()),
+  ]);
 
   return (
     <>
-      <PageHeader
-        title="Dashboard"
-        description="Every user, business and document on the platform."
-      />
+      <div className="anim-in mb-5">
+        <h1 className="text-4xl font-semibold tracking-tight text-slate-900">
+          {greeting()}, {user.fullName.split(' ')[0]}
+        </h1>
+        <p className="mt-1.5 text-sm text-slate-500">
+          Stay on top of verifications, trade and accounts across the buyer and supplier apps.
+        </p>
+      </div>
       {result.error !== undefined ? (
         <ErrorNote message={result.error} />
       ) : (
-        <Overview data={result.data} />
+        <Overview data={result.data} market={market.data} />
       )}
     </>
   );
 }
 
-function Overview({ data }: { data: AdminOverview }) {
-  const { users, businesses, documents } = data;
-  const pendingBusinesses = businesses.byStatus[BusinessStatus.PENDING_REVIEW];
+function Overview({ data, market }: { data: AdminOverview; market?: AdminMarketplaceOverview }) {
+  const { users, documents } = data;
+  const pending = documents.byStatus.PENDING;
+  const activePct = users.total === 0 ? 0 : Math.round((users.byStatus.ACTIVE / users.total) * 100);
+  const weekSignups = data.signups.reduce((s, d) => s + d.count, 0);
 
   return (
-    <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          primary
-          label="Users"
-          value={users.total}
-          hint={`${users.byStatus[UserStatus.ACTIVE]} active`}
-          as={link('/users')}
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <div style={{ '--i': 1 } as React.CSSProperties} className="anim-in lg:col-span-4">
+        <PlatformCard data={data} market={market} />
+      </div>
+
+      <div style={{ '--i': 2 } as React.CSSProperties} className="anim-in grid grid-cols-2 gap-4 lg:col-span-4">
+        <StatTile
+          accent
+          label="Orders in motion"
+          icon="truck"
+          value={market ? market.orders.byStatus.PREPARING + market.orders.byStatus.IN_TRANSIT : '—'}
+          pill={market ? `${market.orders.byStatus.DELIVERED} delivered` : 'No access'}
+          href="/orders"
         />
-        <StatCard
-          label="Businesses"
-          value={businesses.total}
-          hint={`${pendingBusinesses} awaiting verification`}
-          as={link('/businesses')}
+        <StatTile
+          label="Awaiting a quote"
+          icon="analytics"
+          value={market ? market.quotations.byStatus.REQUESTED : '—'}
+          pill={market ? `${market.quotations.byStatus.QUOTED} offers open` : 'No access'}
+          href="/quotations?status=REQUESTED"
         />
-        <StatCard
-          label="Documents"
-          value={documents.total}
-          hint={`${documents.byStatus[DocumentStatus.APPROVED]} approved`}
-          as={link('/documents')}
+        <StatTile
+          label="Live products"
+          icon="inventory"
+          value={market ? market.products.active : '—'}
+          pill={market ? `${market.products.total} listed` : 'No access'}
+          href="/products"
         />
-        <StatCard
-          label="Pending review"
-          value={documents.byStatus[DocumentStatus.PENDING]}
-          hint="Documents to approve or reject"
-          as={link('/documents?status=PENDING')}
+        <StatTile
+          label="Active accounts"
+          icon="users"
+          value={`${activePct}%`}
+          pill={`${weekSignups} joined this week`}
+          href="/users"
         />
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-12">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:col-span-8">
-          <SignupsChart signups={data.signups} />
-          <DocumentsAwaitingReview documents={data.pendingDocuments} />
-          <RecentBusinesses businesses={data.recentBusinesses} />
-          <StatusGauge
-            title="Account status"
-            centerLabel={`${users.total === 0 ? 0 : Math.round((users.byStatus[UserStatus.ACTIVE] / users.total) * 100)}%`}
-            caption="of users active"
-            segments={[
-              { label: 'Active', value: users.byStatus[UserStatus.ACTIVE], color: '#0a3d1c' },
-              {
-                label: 'Unverified',
-                value: users.byStatus[UserStatus.PENDING_VERIFICATION],
-                color: '#8cc63f',
-              },
-              {
-                label: 'Suspended / disabled',
-                value: users.byStatus[UserStatus.SUSPENDED] + users.byStatus[UserStatus.DISABLED],
-                color: '#e8a317',
-              },
-            ]}
-          />
-        </div>
-        <div className="xl:col-span-4">
-          <LatestUsers users={data.recentUsers} />
-        </div>
+      <div style={{ '--i': 3 } as React.CSSProperties} className="anim-in lg:col-span-4">
+        <ActivityChart signups={data.signups} orders={market?.ordersPerDay} />
       </div>
-    </>
+
+      <div style={{ '--i': 4 } as React.CSSProperties} className="anim-in flex flex-col gap-4 lg:col-span-4">
+        <ReviewProgress done={documents.total - pending} total={documents.total} pending={pending} />
+        <LatestBusinesses businesses={data.recentBusinesses} />
+      </div>
+      <div style={{ '--i': 5 } as React.CSSProperties} className="anim-in lg:col-span-8">
+        <RecentOrders market={market} />
+      </div>
+    </div>
   );
 }

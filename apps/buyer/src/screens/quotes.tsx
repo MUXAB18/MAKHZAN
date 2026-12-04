@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import { Animated, View } from 'react-native';
 import {
   AppText,
   Avatar,
@@ -10,11 +10,10 @@ import {
   ProductArt,
   Surface,
   theme,
-  useGrow, StateView
-} from '@makhzan/mobile-core';
+  useGrow, StateView, PressableScale, SkeletonList } from '@makhzan/mobile-core';
 import { Page } from '../components/Page';
 import { Segments } from '../components/Segments';
-import { QUOTES, money, type Quote, type QuoteStatus } from '../data/sample';
+import { money, useQuotes, type Quote, type QuoteStatus } from '../data/sample';
 import { useCurrency } from '../state/prefs';
 
 const TABS: { id: QuoteStatus; label: string }[] = [
@@ -62,13 +61,13 @@ function ReadyCard({ q, onOpen, onAccept }: { q: Quote; onOpen: () => void; onAc
       </View>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
-        <Pressable accessibilityRole="button" onPress={onOpen} style={{ flex: 1, height: 48, borderRadius: 24, backgroundColor: theme.colors.background, alignItems: 'center', justifyContent: 'center' }}>
+        <PressableScale accessibilityRole="button" onPress={onOpen} style={{ flex: 1, height: 48, borderRadius: 24, backgroundColor: theme.colors.background, alignItems: 'center', justifyContent: 'center' }}>
           <AppText variant="label">View details</AppText>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={onAccept} style={{ flex: 1, height: 48, borderRadius: 24, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
+        </PressableScale>
+        <PressableScale accessibilityRole="button" onPress={onAccept} style={{ flex: 1, height: 48, borderRadius: 24, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6 }}>
           <Icon name="check" size={18} color="#fff" />
-          <AppText variant="label" style={{ color: '#fff' }}>Accept</AppText>
-        </Pressable>
+          <AppText variant="label" style={{ color: '#fff' }}>Review &amp; accept</AppText>
+        </PressableScale>
       </View>
     </Surface>
   );
@@ -92,37 +91,44 @@ export default function QuotesScreen() {
   useCurrency();
   const router = useRouter();
   const [tab, setTab] = useState<QuoteStatus>('ready');
-  const ready = QUOTES.filter((q) => q.status === 'ready');
+  const quotes = useQuotes();
+  const all = quotes.data;
+  const ready = all.filter((q) => q.status === 'ready');
   const openValue = ready.reduce((sum, q) => sum + q.total, 0);
-  const items = QUOTES.filter((q) => q.status === tab);
+  const items = all.filter((q) => q.status === tab);
+  const soonest = ready.filter((q) => q.validUntil).sort((a, b) => a.validUntil!.localeCompare(b.validUntil!))[0];
   const go = (path: string) => router.push(path as never);
 
   return (
-    <Page title="Quotations" subtitle="Compare offers and accept before they expire.">
+    <Page title="Quotations" subtitle="Compare offers and accept before they expire." refresh={{ refreshing: quotes.isRefetching, onRefresh: () => void quotes.refetch() }}>
       <Surface dark style={{ padding: 20, overflow: 'hidden', borderRadius: 30 }}>
         <View style={{ position: 'absolute', right: -40, top: -50, width: 190, height: 190, borderRadius: 95, backgroundColor: theme.colors.primaryRaised }} />
         <AppText variant="caption" style={{ color: '#A9C9B8', fontWeight: '700', letterSpacing: 1.2 }}>OPEN OFFERS</AppText>
         <AppText style={{ fontFamily: theme.fonts.display, fontSize: 40, lineHeight: 46, color: '#fff' }}>{money(openValue)}</AppText>
         <AppText variant="caption" style={{ color: theme.colors.onDark }}>
-          across {ready.length} quotations · the earliest expires in 2 days
+          {ready.length === 0 ? 'No offers waiting for you' : `across ${ready.length} ${ready.length === 1 ? 'quotation' : 'quotations'} · the earliest: ${soonest?.left ?? '—'}`}
         </AppText>
       </Surface>
 
       <Segments
         value={tab}
         onChange={setTab}
-        tabs={TABS.map((t) => ({ ...t, count: QUOTES.filter((x) => x.status === t.id).length }))}
+        tabs={TABS.map((t) => ({ ...t, count: all.filter((x) => x.status === t.id).length }))}
       />
 
-      {items.length === 0 ? (
+      {quotes.isLoading ? (
+        <SkeletonList />
+      ) : quotes.isError ? (
+        <StateView icon="doc" title="Can't load quotations" message="Check your connection and try again." action={{ label: 'Retry', onPress: () => void quotes.refetch() }} />
+      ) : items.length === 0 ? (
         <StateView key={tab} icon="doc" title="Nothing here yet" message="Request a quotation from any product and it will show up here." action={{ label: 'Browse products', onPress: () => router.push('/explore' as never) }} />
       ) : (
         items.map((q, i) => (
           <FadeInUp key={`${tab}-${q.id}`} index={i}>
             {q.status === 'ready' ? (
-              <ReadyCard q={q} onOpen={() => go(`/quote/${q.id}`)} onAccept={() => go('/orders')} />
+              <ReadyCard q={q} onOpen={() => go(`/quote/${q.id}`)} onAccept={() => go(`/quote/${q.id}`)} />
             ) : (
-              <SimpleCard q={q} onPress={() => go(`/product/${q.product.id}`)} />
+              <SimpleCard q={q} onPress={() => go(q.orderId ? `/order/${q.orderId}` : `/quote/${q.id}`)} />
             )}
           </FadeInUp>
         ))

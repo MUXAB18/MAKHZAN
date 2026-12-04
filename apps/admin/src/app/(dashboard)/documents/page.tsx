@@ -1,7 +1,9 @@
 import { EmptyState, Panel, StatusBadge, Table, Td, Th } from '@makhzan/ui';
 import { DocumentStatus } from '@makhzan/shared';
 import type { Metadata } from 'next';
+import { documentReviewAction } from '@/actions/admin';
 import { ErrorNote, PageHeader } from '@/components/dashboard';
+import { ActionForm } from '@/components/data/ActionForm';
 import { ListControls, Pager } from '@/components/data/ListControls';
 import { getApi } from '@/lib/api';
 import { formatDate, titleCase } from '@/lib/format';
@@ -49,6 +51,7 @@ export default async function DocumentsPage({
                   <Th>Status</Th>
                   <Th>Expires</Th>
                   <Th>Uploaded</Th>
+                  <Th>Review</Th>
                 </tr>
               </thead>
               <tbody>
@@ -62,6 +65,27 @@ export default async function DocumentsPage({
                     </Td>
                     <Td>{formatDate(d.expiresAt)}</Td>
                     <Td>{formatDate(d.createdAt)}</Td>
+                    <Td>
+                      {d.status === 'PENDING' ? (
+                        <div className="flex flex-wrap gap-2">
+                          <ActionForm
+                            action={documentReviewAction}
+                            label="Approve"
+                            variant="primary"
+                            fields={{ id: d.id, op: 'approve' }}
+                          />
+                          <ActionForm
+                            action={documentReviewAction}
+                            label="Reject"
+                            variant="danger"
+                            fields={{ id: d.id, op: 'reject' }}
+                            reasonLabel="Reason for rejecting"
+                          />
+                        </div>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </Td>
                   </tr>
                 ))}
               </tbody>

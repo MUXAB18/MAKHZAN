@@ -15,6 +15,9 @@ export const PERMISSIONS = [
   ['document:read', 'View business documents'],
   ['document:review', 'Approve or reject business documents'],
   ['audit:read', 'View the audit log'],
+  ['marketplace:read', 'View products, quotations and orders'],
+  ['marketplace:manage', 'Moderate products and cancel orders'],
+  ['announcement:send', 'Send platform announcements'],
 ] as const;
 
 type PermissionKey = (typeof PERMISSIONS)[number][0];
@@ -59,7 +62,7 @@ export const ROLES: {
     key: 'SUPPORT',
     name: 'Support staff',
     description: 'Customer support, read-only access.',
-    permissions: ['user:read', 'business:read', 'document:read'],
+    permissions: ['user:read', 'business:read', 'document:read', 'marketplace:read'],
   },
 ];
 

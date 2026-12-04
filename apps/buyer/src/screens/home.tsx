@@ -16,7 +16,7 @@ import {
 } from '@makhzan/mobile-core';
 import { Page } from '../components/Page';
 import { SaveButton } from '../components/SaveButton';
-import { ORDERS, PRODUCTS, QUOTES, money, type Product } from '../data/sample';
+import { money, useOrders, useProducts, useQuotes, type Product } from '../data/sample';
 import { RouteLine } from './orders';
 import { LineChart } from '../components/LineChart';
 import { HOME_BOARD, changeOf, series } from '../data/prices';
@@ -236,9 +236,8 @@ function ProductTile({ p, onPress }: { p: Product; onPress: () => void }) {
             {p.name.split(',')[0]}
           </AppText>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Icon name="star" size={14} filled color={theme.colors.accent} />
-            <AppText variant="caption" style={{ fontWeight: '700' }}>{p.rating.toFixed(1)}</AppText>
-            <AppText variant="caption" muted numberOfLines={1} style={{ flex: 1 }}>· {p.supplier}</AppText>
+            <Icon name="shield" size={14} filled color={theme.colors.leaf} />
+            <AppText variant="caption" muted numberOfLines={1} style={{ flex: 1 }}>{p.supplier}</AppText>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
             <AppText style={{ fontFamily: DISPLAY, fontSize: 24, lineHeight: 28, color: theme.colors.primary, ...TABULAR }}>
@@ -254,7 +253,7 @@ function ProductTile({ p, onPress }: { p: Product; onPress: () => void }) {
 }
 
 /** Snapping carousel: the centred card grows, its neighbours recede, and the dots stretch. */
-function FeaturedCarousel({ onOpen }: { onOpen: (id: string) => void }) {
+function FeaturedCarousel({ products: PRODUCTS, onOpen }: { products: Product[]; onOpen: (id: string) => void }) {
   const [x] = useState(() => new Animated.Value(0));
   return (
     <View style={{ gap: 12 }}>
@@ -283,7 +282,7 @@ function FeaturedCarousel({ onOpen }: { onOpen: (id: string) => void }) {
           );
         })}
       </Animated.ScrollView>
-      <View style={{ alignSelf: 'center', flexDirection: 'row', gap: 8 }}>
+      {PRODUCTS.length > 1 ? <View style={{ alignSelf: 'center', flexDirection: 'row', gap: 8 }}>
         {PRODUCTS.map((p) => (
           <View key={p.id} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: theme.colors.primary, opacity: 0.22 }} />
         ))}
@@ -315,7 +314,7 @@ function FeaturedCarousel({ onOpen }: { onOpen: (id: string) => void }) {
             ],
           }}
         />
-      </View>
+      </View> : null}
     </View>
   );
 }
@@ -330,6 +329,9 @@ export default function HomeScreen() {
   const go = (path: string) => router.push(path as never);
   const [scrollY] = useState(() => new Animated.Value(0));
 
+  const PRODUCTS = useProducts().data;
+  const QUOTES = useQuotes().data;
+  const ORDERS = useOrders().data;
   const ready = QUOTES.filter((q) => q.status === 'ready');
   const inTransit = ORDERS.filter((o) => o.status === 'In transit');
   const delivered = ORDERS.filter((o) => o.status === 'Delivered');
@@ -506,7 +508,7 @@ export default function HomeScreen() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 12 }}>
         {CROPS.map((c, i) => {
           const items = PRODUCTS.filter((p) => p.category === c.label);
-          const from = Math.min(...items.map((p) => p.priceFrom));
+          const from = items.length ? Math.min(...items.map((p) => p.priceFrom)) : null;
           return (
             <FadeInUp key={c.label} index={i + 3}>
               <Pressable
@@ -525,7 +527,7 @@ export default function HomeScreen() {
                 </Float>
                 <View>
                   <AppText style={{ fontFamily: DISPLAY, fontSize: 22, lineHeight: 26, color: c.ink }}>{t(`crop.${c.label}` as 'crop.Rice')}</AppText>
-                  <AppText variant="caption" style={{ color: c.ink, fontWeight: '700', opacity: 0.75 }}>{t('home.from')} {money(from)}</AppText>
+                  <AppText variant="caption" style={{ color: c.ink, fontWeight: '700', opacity: 0.75 }}>{from === null ? '—' : `${t('home.from')} ${money(from)}`}</AppText>
                 </View>
               </Pressable>
             </FadeInUp>
@@ -535,7 +537,7 @@ export default function HomeScreen() {
 
       {/* Featured */}
       <SectionHead title={t('home.worth')} action={t('home.seeAll')} onAction={() => go('/explore')} />
-      <FeaturedCarousel onOpen={(id) => go(`/product/${id}`)} />
+      <FeaturedCarousel products={PRODUCTS} onOpen={(id) => go(`/product/${id}`)} />
 
       {/* Price board */}
       <SectionHead title={t('pb.title')} action={t('home.seeAll')} onAction={() => go('/prices')} />

@@ -1,12 +1,31 @@
-import type { ProductKind } from '@makhzan/mobile-core';
+import { useMemo } from 'react';
+import {
+  initialsOf,
+  kindOfCategory,
+  shortDate,
+  useMarketplaceProducts,
+  useOrders as useLiveOrders,
+  useProduct,
+  useQuotations,
+  type OrderView,
+  type ProductCategory,
+  type ProductKind,
+  type ProductView,
+  type QuotationView,
+} from '@makhzan/mobile-core';
 import { CURRENCIES, usePrefs } from '../state/prefs';
 
-/** Sample marketplace data until the products, quotations, orders and chat APIs exist. */
+/**
+ * Live marketplace data for the buyer app. The screens were designed around the shapes below,
+ * so the API's views are adapted into them here instead of being threaded through every screen.
+ */
 export interface Product {
   id: string;
+  /** The supplier's business id, used to start a conversation. */
+  supplierId: string;
   name: string;
   kind: ProductKind;
-  category: 'Rice' | 'Fruit' | 'Spices' | 'Citrus';
+  category: 'Rice' | 'Fruit' | 'Spices' | 'Citrus' | 'Other';
   supplier: string;
   initials: string;
   city: string;
@@ -16,23 +35,60 @@ export interface Product {
   leadTime: string;
   origin: string;
   packaging: string;
-  rating: number;
-  reviews: number;
+  description: string;
   verified: boolean;
   tag?: string;
 }
 
-export const PRODUCTS: Product[] = [
-  { id: 'rice-1121', name: '1121 Basmati Rice, extra long grain', kind: 'rice', category: 'Rice', supplier: 'Punjab Agro Exports', initials: 'PA', city: 'Lahore', priceFrom: 1150, priceTo: 1240, moq: 25, leadTime: '14–21 days', origin: 'Punjab', packaging: '25 kg bags' , rating: 4.9, reviews: 128, verified: true, tag: 'Top rated' },
-  { id: 'mango-sindhri', name: 'Sindhri Mangoes, grade A', kind: 'mango', category: 'Fruit', supplier: 'Sindh Fresh Co.', initials: 'SF', city: 'Mirpurkhas', priceFrom: 940, priceTo: 1020, moq: 10, leadTime: '7–10 days', origin: 'Sindh', packaging: '5 kg cartons' , rating: 4.7, reviews: 86, verified: true, tag: 'Seasonal' },
-  { id: 'chilli-whole', name: 'Red chilli, whole dried', kind: 'chilli', category: 'Spices', supplier: 'Kunri Spice House', initials: 'KS', city: 'Kunri', priceFrom: 2100, priceTo: 2300, moq: 5, leadTime: '10–14 days', origin: 'Sindh', packaging: '20 kg sacks' , rating: 4.6, reviews: 54, verified: true },
-  { id: 'kinnow', name: 'Kinnow citrus, export grade', kind: 'citrus', category: 'Citrus', supplier: 'Sargodha Orchards', initials: 'SO', city: 'Sargodha', priceFrom: 620, priceTo: 700, moq: 20, leadTime: '7–12 days', origin: 'Punjab', packaging: '10 kg cartons' , rating: 4.8, reviews: 97, verified: true, tag: 'Best value' },
-];
-
 export const CATEGORIES = ['All', 'Rice', 'Fruit', 'Spices', 'Citrus'] as const;
 
-export function productById(id: string | undefined): Product {
-  return PRODUCTS.find((p) => p.id === id) ?? PRODUCTS[0]!;
+const CATEGORY_LABEL: Record<ProductCategory, Product['category']> = {
+  RICE: 'Rice',
+  FRUIT: 'Fruit',
+  SPICES: 'Spices',
+  CITRUS: 'Citrus',
+  OTHER: 'Other',
+};
+
+export const CATEGORY_API: Record<string, ProductCategory> = {
+  Rice: 'RICE',
+  Fruit: 'FRUIT',
+  Spices: 'SPICES',
+  Citrus: 'CITRUS',
+};
+
+export function toProduct(p: ProductView): Product {
+  return {
+    id: p.id,
+    supplierId: p.supplier.id,
+    name: p.name,
+    kind: kindOfCategory(p.category),
+    category: CATEGORY_LABEL[p.category],
+    supplier: p.supplier.name,
+    initials: initialsOf(p.supplier.name),
+    city: p.supplier.city ?? p.supplier.country,
+    priceFrom: Number(p.priceFrom),
+    priceTo: Number(p.priceTo),
+    moq: Number(p.moq),
+    leadTime: `${p.leadTimeMinDays}–${p.leadTimeMaxDays} days`,
+    origin: p.origin ?? '—',
+    packaging: p.packaging ?? '—',
+    description: p.description ?? '',
+    verified: p.supplier.verified,
+  };
+}
+
+/** Live products of verified suppliers. */
+export function useProducts() {
+  const q = useMarketplaceProducts();
+  const data = useMemo(() => q.data?.map(toProduct) ?? [], [q.data]);
+  return { ...q, data };
+}
+
+export function useProductById(id: string | undefined) {
+  const q = useProduct(id);
+  const data = useMemo(() => (q.data ? toProduct(q.data) : undefined), [q.data]);
+  return { ...q, data };
 }
 
 /** Formats a USD amount in the buyer's chosen display currency. */
@@ -41,31 +97,150 @@ export const money = (n: number) => {
   return `${c.prefix}${Math.round(n * c.rate).toLocaleString('en-US')}`;
 };
 
+// ───────────────────────────── Quotes ─────────────────────────────
+
 export type QuoteStatus = 'ready' | 'waiting' | 'past';
 
 export interface Quote {
   id: string;
-  product: Product;
+  product: { id: string; name: string; kind: ProductKind; supplier: string; initials: string; supplierId: string };
   qty: number;
   terms: 'FOB' | 'CFR' | 'CIF';
+  /** Total in USD; 0 until the supplier replies. */
   total: number;
+  unitPrice: number;
   left: string;
   urgent: boolean;
   /** Share of the offer's validity already used (0..1). */
   used: number;
   status: QuoteStatus;
+  /** Raw API status, for screens that need the precise state. */
+  state: QuotationView['status'];
   note?: string;
+  orderId: string | null;
+  port: string;
+  neededBy: string;
+  validUntil: string | null;
+  createdAt: string;
 }
 
-export const QUOTES: Quote[] = [
-  { id: 'q1', product: PRODUCTS[0]!, qty: 100, terms: 'CIF', total: 118500, left: '2 days left', urgent: true, used: 0.72, status: 'ready' },
-  { id: 'q2', product: PRODUCTS[1]!, qty: 20, terms: 'FOB', total: 19600, left: '6 days left', urgent: false, used: 0.15, status: 'ready' },
-  { id: 'q3', product: PRODUCTS[2]!, qty: 10, terms: 'CFR', total: 0, left: 'Sent today', urgent: false, used: 0, status: 'waiting', note: 'Kunri Spice House usually replies within a day.' },
-  { id: 'q4', product: PRODUCTS[3]!, qty: 40, terms: 'CIF', total: 26800, left: 'Accepted', urgent: false, used: 1, status: 'past', note: 'Became order MK-2031' },
-];
+const DAY = 86_400_000;
 
-export const ORDERS = [
-  { id: 'MK-2041', product: PRODUCTS[0]!, qty: 100, total: 118500, status: 'In transit', progress: 0.6, eta: '14 Jan', stage: 2 },
-  { id: 'MK-2038', product: PRODUCTS[1]!, qty: 20, total: 19600, status: 'Preparing', progress: 0.1, eta: '2 Feb', stage: 0 },
-  { id: 'MK-2031', product: PRODUCTS[3]!, qty: 40, total: 26800, status: 'Delivered', progress: 1, eta: 'Delivered', stage: 3 },
-];
+export function toQuote(v: QuotationView): Quote {
+  const ready = v.status === 'QUOTED';
+  const waiting = v.status === 'REQUESTED';
+  const validUntil = v.validUntil ? new Date(v.validUntil).getTime() : null;
+  const respondedAt = v.respondedAt ? new Date(v.respondedAt).getTime() : null;
+  const daysLeft = validUntil ? Math.max(0, Math.ceil((validUntil - Date.now()) / DAY)) : 0;
+  let left: string;
+  if (ready) left = daysLeft <= 0 ? 'Expires today' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`;
+  else if (waiting) left = `Sent ${shortDate(v.createdAt)}`;
+  else
+    left =
+      { ACCEPTED: 'Accepted', DECLINED: 'Declined', CANCELLED: 'Cancelled', EXPIRED: 'Expired' }[
+        v.status as 'ACCEPTED' | 'DECLINED' | 'CANCELLED' | 'EXPIRED'
+      ] ?? v.status;
+  let used = 1;
+  if (ready && validUntil && respondedAt && validUntil > respondedAt) {
+    used = Math.min(1, Math.max(0, (Date.now() - respondedAt) / (validUntil - respondedAt)));
+  } else if (waiting) used = 0;
+  return {
+    id: v.id,
+    product: {
+      id: v.product.id,
+      name: v.product.name,
+      kind: kindOfCategory(v.product.category),
+      supplier: v.supplier.name,
+      initials: initialsOf(v.supplier.name),
+      supplierId: v.supplier.id,
+    },
+    qty: Number(v.quantity),
+    terms: v.incoterm,
+    total: v.totalPrice ? Number(v.totalPrice) : 0,
+    unitPrice: v.unitPrice ? Number(v.unitPrice) : 0,
+    left,
+    urgent: ready && daysLeft <= 2,
+    used,
+    status: ready ? 'ready' : waiting ? 'waiting' : 'past',
+    state: v.status,
+    note: v.supplierNote ?? (waiting ? `${v.supplier.name} will reply here.` : undefined),
+    orderId: v.orderId,
+    port: v.destinationPort,
+    neededBy: v.neededBy,
+    validUntil: v.validUntil,
+    createdAt: v.createdAt,
+  };
+}
+
+export function useQuotes() {
+  const q = useQuotations();
+  const data = useMemo(() => q.data?.map(toQuote) ?? [], [q.data]);
+  return { ...q, data };
+}
+
+// ───────────────────────────── Orders ─────────────────────────────
+
+export type OrderLabel = 'Preparing' | 'In transit' | 'Delivered' | 'Cancelled';
+
+export interface Order {
+  /** API id, used in routes. */
+  id: string;
+  /** Display reference, e.g. MK-2041. */
+  ref: string;
+  product: Quote['product'];
+  qty: number;
+  total: number;
+  status: OrderLabel;
+  progress: number;
+  eta: string;
+  stage: number;
+  terms: 'FOB' | 'CFR' | 'CIF';
+  port: string;
+  quotationId: string;
+  createdAt: string;
+  shippedAt: string | null;
+  deliveredAt: string | null;
+  etaDate: string;
+}
+
+const ORDER_LABEL: Record<OrderView['status'], { label: OrderLabel; progress: number; stage: number }> = {
+  PREPARING: { label: 'Preparing', progress: 0.1, stage: 0 },
+  IN_TRANSIT: { label: 'In transit', progress: 0.6, stage: 2 },
+  DELIVERED: { label: 'Delivered', progress: 1, stage: 3 },
+  CANCELLED: { label: 'Cancelled', progress: 0, stage: 0 },
+};
+
+export function toOrder(v: OrderView): Order {
+  const s = ORDER_LABEL[v.status];
+  return {
+    id: v.id,
+    ref: v.reference,
+    product: {
+      id: v.product.id,
+      name: v.product.name,
+      kind: kindOfCategory(v.product.category),
+      supplier: v.supplier.name,
+      initials: initialsOf(v.supplier.name),
+      supplierId: v.supplier.id,
+    },
+    qty: Number(v.quantity),
+    total: Number(v.totalPrice),
+    status: s.label,
+    progress: s.progress,
+    eta: v.status === 'DELIVERED' ? 'Delivered' : v.status === 'CANCELLED' ? 'Cancelled' : shortDate(v.eta),
+    stage: s.stage,
+    terms: v.incoterm,
+    port: v.destinationPort,
+    quotationId: v.quotationId,
+    createdAt: v.createdAt,
+    shippedAt: v.shippedAt,
+    deliveredAt: v.deliveredAt,
+    etaDate: v.eta,
+  };
+}
+
+export function useOrders() {
+  const q = useLiveOrders();
+  const data = useMemo(() => q.data?.map(toOrder) ?? [], [q.data]);
+  return { ...q, data };
+}

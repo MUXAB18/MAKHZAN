@@ -11,3 +11,4 @@ export * from './enums';
 export * from './marketplace';
 export * from './errors';
 export * from './pagination';
+export * from './admin-ops';

@@ -8,7 +8,7 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
-    <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h1 className="text-3xl font-semibold tracking-tight text-slate-900">{title}</h1>
         {description ? <p className="mt-1 text-sm text-slate-500">{description}</p> : null}
@@ -23,5 +23,15 @@ export function ErrorNote({ message }: { message: string }) {
     <p role="alert" className="rounded-2xl bg-danger-50 px-5 py-4 text-sm text-danger-700">
       {message}
     </p>
+  );
+}
+
+/** Section heading with an optional right-hand link, as used between dashboard blocks. */
+export function SectionTitle({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="mb-4 flex items-center justify-between gap-3">
+      <h2 className="text-xl font-semibold tracking-tight text-slate-900">{title}</h2>
+      {children}
+    </div>
   );
 }

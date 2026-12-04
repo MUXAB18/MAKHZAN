@@ -1,6 +1,7 @@
 import { Panel, StatusBadge, Table, Td, Th, EmptyState } from '@makhzan/ui';
 import { UserStatus } from '@makhzan/shared';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { ErrorNote, PageHeader } from '@/components/dashboard';
 import { ListControls, Pager } from '@/components/data/ListControls';
 import { getApi } from '@/lib/api';
@@ -54,7 +55,11 @@ export default async function UsersPage({
               <tbody>
                 {result.data.items.map((u) => (
                   <tr key={u.id}>
-                    <Td className="font-medium text-slate-900">{u.fullName}</Td>
+                    <Td className="font-medium text-slate-900">
+                      <Link href={`/users/${u.id}`} className="hover:text-forest-700 hover:underline">
+                        {u.fullName}
+                      </Link>
+                    </Td>
                     <Td>{u.email}</Td>
                     <Td>{u.roles.map(titleCase).join(', ') || '—'}</Td>
                     <Td>

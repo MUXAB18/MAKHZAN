@@ -6,11 +6,12 @@ export function BrandMark({ size = 96, href = '/login' }: { size?: number; href?
   return (
     <Link href={href} aria-label="Makhzan home">
       <Image
-        src="/logo.webp"
+        src="/admin/logo.webp"
         alt="Makhzan"
         width={size}
         height={size}
         priority
+        unoptimized
         style={{ width: size, height: size }}
         className="object-contain mix-blend-multiply brightness-[1.06]"
       />

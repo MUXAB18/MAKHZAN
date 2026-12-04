@@ -1,7 +1,6 @@
-import { notify } from '../state/alerts';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Animated, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
 import {
   AppText,
   Chip,
@@ -11,12 +10,13 @@ import {
   Surface,
   theme,
   type IconName,
+  StateView,
   Toggle as Switch,
-} from '@makhzan/mobile-core';
+  useRequestQuotation, PressableScale } from '@makhzan/mobile-core';
 import { DatePickerSheet } from '../components/DatePickerSheet';
 import { BackButton } from '../components/BackButton';
 import { Page } from '../components/Page';
-import { money, productById } from '../data/sample';
+import { money, useProductById, type Product } from '../data/sample';
 import { useCurrency } from '../state/prefs';
 
 const TERMS: { id: 'FOB' | 'CFR' | 'CIF'; hint: string; icon: IconName }[] = [
@@ -39,12 +39,11 @@ function Title({ children }: { children: string }) {
   return <AppText accessibilityRole="header" style={{ fontFamily: theme.fonts.display, fontSize: 20, marginBottom: 10 }}>{children}</AppText>;
 }
 
-export default function RequestQuoteScreen() {
+function RequestForm({ p }: { p: Product }) {
   useCurrency();
-  const { id } = useLocalSearchParams<{ id?: string }>();
-  const p = productById(id);
+  const request = useRequestQuotation();
   const router = useRouter();
-  const [qty, setQty] = useState(100);
+  const [qty, setQty] = useState(() => Math.max(p.moq, 100));
   const [terms, setTerms] = useState<(typeof TERMS)[number]['id']>('CIF');
   const [port, setPort] = useState('Jebel Ali');
   const [when, setWhen] = useState(() => inDays(30));
@@ -87,16 +86,16 @@ export default function RequestQuoteScreen() {
           <Title>How much do you need?</Title>
           <Surface style={{ gap: 14 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Pressable accessibilityRole="button" accessibilityLabel="Decrease quantity" onPress={() => step(-25)} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: theme.colors.background, alignItems: 'center', justifyContent: 'center' }}>
+              <PressableScale accessibilityRole="button" accessibilityLabel="Decrease quantity" onPress={() => step(-25)} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: theme.colors.background, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="minus" size={26} color={theme.colors.primary} />
-              </Pressable>
+              </PressableScale>
               <View style={{ alignItems: 'center' }}>
                 <AppText accessibilityLiveRegion="polite" style={{ fontFamily: theme.fonts.display, fontSize: 56, lineHeight: 62, color: theme.colors.primary }}>{qty}</AppText>
                 <AppText variant="caption" muted>metric tons</AppText>
               </View>
-              <Pressable accessibilityRole="button" accessibilityLabel="Increase quantity" onPress={() => step(25)} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' }}>
+              <PressableScale accessibilityRole="button" accessibilityLabel="Increase quantity" onPress={() => step(25)} style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="plus" size={26} color="#fff" />
-              </Pressable>
+              </PressableScale>
             </View>
             <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>
               {[25, 50, 100, 250, 500].map((n) => (
@@ -112,11 +111,11 @@ export default function RequestQuoteScreen() {
             {TERMS.map((t) => {
               const on = terms === t.id;
               return (
-                <Pressable key={t.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setTerms(t.id)} style={{ flex: 1, padding: 12, gap: 6, borderRadius: 22, backgroundColor: on ? theme.colors.primary : '#fff', ...(on ? theme.shadows.card : {}) }}>
+                <PressableScale key={t.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setTerms(t.id)} style={{ flex: 1, padding: 12, gap: 6, borderRadius: 22, backgroundColor: on ? theme.colors.primary : '#fff', ...(on ? theme.shadows.card : {}) }}>
                   <Icon name={t.icon} size={22} filled={on} color={on ? theme.colors.accent : theme.colors.primary} />
                   <AppText variant="label" style={{ color: on ? '#fff' : theme.colors.text }}>{t.id}</AppText>
                   <AppText variant="caption" style={{ fontSize: 11, lineHeight: 15, color: on ? theme.colors.onDark : theme.colors.textMuted }}>{t.hint}</AppText>
-                </Pressable>
+                </PressableScale>
               );
             })}
           </View>
@@ -128,10 +127,10 @@ export default function RequestQuoteScreen() {
             {PORTS.map((x) => {
               const on = x === port;
               return (
-                <Pressable key={x} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setPort(x)} style={{ height: 48, paddingHorizontal: 16, borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: on ? theme.colors.primarySoft : '#fff', borderWidth: 2, borderColor: on ? theme.colors.primary : 'transparent' }}>
+                <PressableScale key={x} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setPort(x)} style={{ height: 48, paddingHorizontal: 16, borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: on ? theme.colors.primarySoft : '#fff', borderWidth: 2, borderColor: on ? theme.colors.primary : 'transparent' }}>
                   <Icon name="pin" size={18} filled={on} color={theme.colors.primary} />
                   <AppText variant="label" style={{ color: theme.colors.primary }}>{x}</AppText>
-                </Pressable>
+                </PressableScale>
               );
             })}
           </View>
@@ -142,17 +141,17 @@ export default function RequestQuoteScreen() {
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {WHEN.map((w) => (
               <View key={w.days} style={{ flex: 1 }}>
-                <Pressable accessibilityRole="radio" accessibilityState={{ checked: on(w.days) }} onPress={() => setWhen(inDays(w.days))} style={{ padding: 12, borderRadius: 20, alignItems: 'center', backgroundColor: on(w.days) ? theme.colors.primary : '#fff' }}>
+                <PressableScale accessibilityRole="radio" accessibilityState={{ checked: on(w.days) }} onPress={() => setWhen(inDays(w.days))} style={{ padding: 12, borderRadius: 20, alignItems: 'center', backgroundColor: on(w.days) ? theme.colors.primary : '#fff' }}>
                   <AppText variant="label" style={{ color: on(w.days) ? '#fff' : theme.colors.text }}>{w.label}</AppText>
-                </Pressable>
+                </PressableScale>
               </View>
             ))}
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Delivery by ${fmtDate(when)}. Choose another date`} onPress={() => setPickerOpen(true)} style={{ marginTop: 10, minHeight: 56, borderRadius: 20, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 }}>
+          <PressableScale accessibilityRole="button" accessibilityLabel={`Delivery by ${fmtDate(when)}. Choose another date`} onPress={() => setPickerOpen(true)} style={{ marginTop: 10, minHeight: 56, borderRadius: 20, backgroundColor: '#fff', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 }}>
             <Icon name="time" size={20} color={theme.colors.primary} />
             <AppText style={{ flex: 1, fontWeight: '600' }}>Delivery by {fmtDate(when)}</AppText>
             <AppText variant="label" style={{ color: theme.colors.primary }}>Change</AppText>
-          </Pressable>
+          </PressableScale>
           <DatePickerSheet visible={pickerOpen} value={when} min={inDays(1)} title="Needed by" onConfirm={(d) => { setWhen(d); setPickerOpen(false); }} onClose={() => setPickerOpen(false)} />
         </View>
 
@@ -176,6 +175,11 @@ export default function RequestQuoteScreen() {
             style={{ minHeight: 96, padding: 16, borderRadius: 22, backgroundColor: '#fff', fontSize: 15, color: theme.colors.text, fontFamily: theme.fonts.sans, textAlignVertical: 'top' }}
           />
         </View>
+        {request.isError ? (
+          <AppText accessibilityRole="alert" style={{ color: theme.colors.danger }}>
+            {request.error instanceof Error ? request.error.message : 'Could not send the request. Try again.'}
+          </AppText>
+        ) : null}
       </Page>
 
       <FloatingBar>
@@ -183,13 +187,23 @@ export default function RequestQuoteScreen() {
           <AppText variant="caption" muted>Estimated</AppText>
           <AppText style={{ fontFamily: theme.fonts.display, fontSize: 20, lineHeight: 24, color: theme.colors.primary }}>{money(qty * p.priceFrom)}</AppText>
         </View>
-        <Pressable accessibilityRole="button" onPress={() => {
-          setSent(true);
-          void notify('quotes', 'Quote request sent', `${p.name} · ${qty} MT. Suppliers will reply here.`, '/quotes');
-        }} style={{ flex: 1, height: 56, borderRadius: 28, backgroundColor: theme.colors.primary, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
-          <AppText style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Send request</AppText>
+        <PressableScale accessibilityRole="button" disabled={request.isPending} onPress={() => {
+          request.mutate(
+            {
+              productId: p.id,
+              quantity: qty.toFixed(2),
+              incoterm: terms,
+              destinationPort: port,
+              neededBy: when.toISOString().slice(0, 10),
+              wantsSample: sample,
+              notes: notes.trim() || undefined,
+            },
+            { onSuccess: () => setSent(true) },
+          );
+        }} style={{ flex: 1, height: 56, borderRadius: 28, backgroundColor: theme.colors.primary, opacity: request.isPending ? 0.6 : 1, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
+          <AppText style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>{request.isPending ? 'Sending…' : 'Send request'}</AppText>
           <Icon name="send" size={18} color="#fff" />
-        </Pressable>
+        </PressableScale>
       </FloatingBar>
 
       {sent ? (
@@ -202,5 +216,16 @@ export default function RequestQuoteScreen() {
         </View>
       ) : null}
     </KeyboardAvoidingView>
+  );
+}
+
+export default function RequestQuoteScreen() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const found = useProductById(id);
+  if (found.data) return <RequestForm p={found.data} />;
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.colors.background, justifyContent: 'center' }}>
+      <StateView icon="search" title={found.isError ? 'Product not available' : 'Loading'} message={found.isError ? 'Pick a product from Explore to request a quote.' : 'Fetching product details.'} />
+    </View>
   );
 }

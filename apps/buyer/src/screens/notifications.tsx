@@ -2,53 +2,35 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, FadeInUp, Icon, theme, type IconName, StateView } from '@makhzan/mobile-core';
+import { AppText, FadeInUp, Icon, theme, timeAgo, useMarkNotificationsRead, useNotifications, type IconName, type NotificationView, StateView, SkeletonList } from '@makhzan/mobile-core';
 import { BackButton } from '../components/BackButton';
 import { Segments } from '../components/Segments';
 
-type Kind = 'quote' | 'order' | 'message' | 'system';
-
-interface Note {
-  id: string;
-  kind: Kind;
-  title: string;
-  body: string;
-  time: string;
-  group: 'Today' | 'Earlier';
-  unread: boolean;
-  href?: string;
-}
+type Kind = 'QUOTE' | 'ORDER' | 'MESSAGE' | 'SYSTEM';
 
 const KIND: Record<Kind, { icon: IconName; bg: string; fg: string }> = {
-  quote: { icon: 'doc', bg: theme.colors.accentSoft, fg: theme.colors.accentInk },
-  order: { icon: 'ship', bg: theme.colors.primarySoft, fg: theme.colors.primary },
-  message: { icon: 'chat', bg: '#E3EEF8', fg: '#2B5C8A' },
-  system: { icon: 'shield', bg: theme.colors.successSoft, fg: theme.colors.success },
+  QUOTE: { icon: 'doc', bg: theme.colors.accentSoft, fg: theme.colors.accentInk },
+  ORDER: { icon: 'ship', bg: theme.colors.primarySoft, fg: theme.colors.primary },
+  MESSAGE: { icon: 'chat', bg: '#E3EEF8', fg: '#2B5C8A' },
+  SYSTEM: { icon: 'shield', bg: theme.colors.successSoft, fg: theme.colors.success },
 };
 
-const START: Note[] = [
-  { id: 'n1', kind: 'quote', title: 'Quotation ready', body: 'Al-Noor Rice Mills sent a quote for 100 MT Super Kernel Basmati.', time: '2h ago', group: 'Today', unread: true, href: '/quote/q1' },
-  { id: 'n2', kind: 'message', title: 'New message', body: 'Do you need 25 kg bags or jumbo bags?', time: '3h ago', group: 'Today', unread: true, href: '/messages' },
-  { id: 'n3', kind: 'order', title: 'Shipment departed', body: 'Order MK-2041 left Karachi port and is now in transit.', time: '5h ago', group: 'Today', unread: true, href: '/order/MK-2041' },
-  { id: 'n4', kind: 'quote', title: 'Quote expires soon', body: 'Your quotation for Basmati rice expires in 2 days.', time: 'Yesterday', group: 'Earlier', unread: false, href: '/quote/q1' },
-  { id: 'n5', kind: 'order', title: 'Order confirmed', body: 'Order MK-2038 is confirmed and being prepared.', time: 'Yesterday', group: 'Earlier', unread: false, href: '/order/MK-2038' },
-  { id: 'n6', kind: 'system', title: 'Supplier verified', body: 'Kunri Spice House completed Makhzan verification.', time: '3 days ago', group: 'Earlier', unread: false },
-  { id: 'n7', kind: 'order', title: 'Order delivered', body: 'Order MK-2031 was delivered. Rate your supplier.', time: '1 week ago', group: 'Earlier', unread: false, href: '/order/MK-2031' },
-];
-
 type Filter = 'all' | 'unread';
+
+const isToday = (iso: string) => Date.now() - new Date(iso).getTime() < 86_400_000;
 
 export default function NotificationsScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const [notes, setNotes] = useState(START);
+  const q = useNotifications();
+  const markAllRead = useMarkNotificationsRead();
   const [filter, setFilter] = useState<Filter>('all');
 
-  const unread = notes.filter((n) => n.unread).length;
-  const shown = filter === 'unread' ? notes.filter((n) => n.unread) : notes;
-  const markAll = () => setNotes((all) => all.map((n) => ({ ...n, unread: false })));
-  const open = (n: Note) => {
-    setNotes((all) => all.map((x) => (x.id === n.id ? { ...x, unread: false } : x)));
+  const notes = q.data ?? [];
+  const unread = notes.filter((n) => !n.read).length;
+  const shown = filter === 'unread' ? notes.filter((n) => !n.read) : notes;
+  const markAll = () => markAllRead.mutate();
+  const open = (n: NotificationView) => {
     if (n.href) router.push(n.href as never);
   };
 
@@ -79,11 +61,15 @@ export default function NotificationsScreen() {
         ]}
       />
 
-      {shown.length === 0 ? (
+      {q.isPending ? (
+        <SkeletonList />
+      ) : q.isError ? (
+        <StateView icon="bell" title="Can't load notifications" message="Check your connection and try again." action={{ label: 'Retry', onPress: () => void q.refetch() }} />
+      ) : shown.length === 0 ? (
         <StateView icon="bell" title="You are all caught up" message="New quotes, shipments and messages will appear here." />
       ) : (
         (['Today', 'Earlier'] as const).map((group) => {
-          const items = shown.filter((n) => n.group === group);
+          const items = shown.filter((n) => (group === 'Today') === isToday(n.createdAt));
           if (items.length === 0) return null;
           return (
             <View key={group} style={{ gap: 10 }}>
@@ -91,21 +77,21 @@ export default function NotificationsScreen() {
                 {group}
               </AppText>
               {items.map((n, i) => {
-                const k = KIND[n.kind];
+                const k = KIND[n.kind as Kind] ?? KIND.SYSTEM;
                 return (
                   <FadeInUp key={n.id} index={i + 1}>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel={`${n.unread ? 'Unread. ' : ''}${n.title}. ${n.body}. ${n.time}`}
+                      accessibilityLabel={`${n.read ? '' : 'Unread. '}${n.title}. ${n.body}. ${timeAgo(n.createdAt)}`}
                       onPress={() => open(n)}
                       style={({ pressed }) => ({
                         flexDirection: 'row',
                         gap: 14,
                         padding: 16,
                         borderRadius: 24,
-                        backgroundColor: n.unread ? '#fff' : 'rgba(255,255,255,0.6)',
+                        backgroundColor: !n.read ? '#fff' : 'rgba(255,255,255,0.6)',
                         transform: [{ scale: pressed ? 0.98 : 1 }],
-                        ...(n.unread ? theme.shadows.card : {}),
+                        ...(!n.read ? theme.shadows.card : {}),
                       })}
                     >
                       <View style={{ width: 48, height: 48, borderRadius: 16, backgroundColor: k.bg, alignItems: 'center', justifyContent: 'center' }}>
@@ -114,11 +100,11 @@ export default function NotificationsScreen() {
                       <View style={{ flex: 1, gap: 3 }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                           <AppText variant="label" style={{ flex: 1 }} numberOfLines={1}>{n.title}</AppText>
-                          <AppText variant="caption" muted>{n.time}</AppText>
+                          <AppText variant="caption" muted>{timeAgo(n.createdAt)}</AppText>
                         </View>
                         <AppText variant="caption" muted numberOfLines={2}>{n.body}</AppText>
                       </View>
-                      {n.unread ? (
+                      {!n.read ? (
                         <View style={{ position: 'absolute', top: 14, right: 14, width: 9, height: 9, borderRadius: 5, backgroundColor: theme.colors.accent }} />
                       ) : null}
                     </Pressable>

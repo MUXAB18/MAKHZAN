@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Easing, type StyleProp, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Pressable, View, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import { haptic } from './haptics';
 
 /** Entrance: fades in while rising 18px. `index` staggers siblings (60ms each). */
 export function FadeInUp({
@@ -178,4 +179,81 @@ export function useShake() {
       Animated.timing(v, { toValue: 0, duration: 60, useNativeDriver: true }),
     ]).start();
   return { run, style: { transform: [{ translateX: v.interpolate({ inputRange: [-1, 1], outputRange: [-9, 9] }) }] } };
+}
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/** Drop-in `Pressable` that springs down on touch and gives a light tap. Layout styles stay on the pressable itself. */
+export function PressableScale({
+  style,
+  onPress,
+  onPressIn,
+  onPressOut,
+  scaleTo = 0.96,
+  quiet,
+  ...rest
+}: Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle>; scaleTo?: number; quiet?: boolean }) {
+  const press = usePressScale(scaleTo);
+  return (
+    <AnimatedPressable
+      {...rest}
+      onPressIn={(e) => {
+        press.onPressIn();
+        onPressIn?.(e);
+      }}
+      onPressOut={(e) => {
+        press.onPressOut();
+        onPressOut?.(e);
+      }}
+      onPress={
+        onPress
+          ? (e) => {
+              if (!quiet) haptic.tap();
+              onPress(e);
+            }
+          : undefined
+      }
+      style={[style, { transform: [{ scale: press.scale }] }]}
+    />
+  );
+}
+
+/** Soft pulsing placeholder block shown while data loads. */
+export function Skeleton({ height = 16, width = '100%', radius = 12, style }: { height?: number; width?: number | `${number}%`; radius?: number; style?: StyleProp<ViewStyle> }) {
+  const [v] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const run = Animated.loop(
+      Animated.sequence([
+        Animated.timing(v, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(v, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      ]),
+    );
+    run.start();
+    return () => run.stop();
+  }, [v]);
+  return (
+    <Animated.View
+      style={[
+        { height, width, borderRadius: radius, backgroundColor: '#E4E7DE', opacity: v.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }) },
+        style,
+      ]}
+    />
+  );
+}
+
+/** A list of card-shaped skeletons: use instead of "Loading…" text. */
+export function SkeletonList({ count = 3, height = 104 }: { count?: number; height?: number }) {
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel="Loading" style={{ gap: 12 }}>
+      {Array.from({ length: count }, (_, i) => (
+        <FadeInUp key={i} index={i}>
+          <View style={{ height, borderRadius: 28, backgroundColor: '#fff', padding: 16, gap: 10, justifyContent: 'center' }}>
+            <Skeleton height={16} width="55%" />
+            <Skeleton height={12} width="85%" />
+            <Skeleton height={12} width="40%" />
+          </View>
+        </FadeInUp>
+      ))}
+    </View>
+  );
 }

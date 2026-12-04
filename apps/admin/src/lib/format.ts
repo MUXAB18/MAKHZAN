@@ -28,3 +28,7 @@ export const initials = (name: string): string =>
 
 export const titleCase = (value: string): string =>
   value.charAt(0) + value.slice(1).toLowerCase().replace(/_/g, ' ');
+
+/** `"118500.00"` -> `$118,500`. */
+export const formatUsd = (value: string | number): string =>
+  `$${Math.round(Number(value)).toLocaleString('en-US')}`;

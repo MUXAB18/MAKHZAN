@@ -1,5 +1,5 @@
 import { Children, type ReactNode } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, FadeInUp, theme } from '@makhzan/mobile-core';
 
@@ -13,10 +13,12 @@ interface PageProps {
   scrollY?: Animated.Value;
   /** Rendered above the scrolling content (sticky headers). */
   overlay?: ReactNode;
+  /** Pull-to-refresh: pass the query's `refetch` and `isRefetching`. */
+  refresh?: { refreshing: boolean; onRefresh: () => void };
 }
 
 /** Scrolling ivory page with a serif title, safe-area aware. */
-export function Page({ title, subtitle, children, bottomSpace = 130, scrollY, overlay }: PageProps) {
+export function Page({ title, subtitle, children, bottomSpace = 130, scrollY, overlay, refresh }: PageProps) {
   const insets = useSafeAreaInsets();
   const onScroll = scrollY
     ? Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })
@@ -34,6 +36,11 @@ export function Page({ title, subtitle, children, bottomSpace = 130, scrollY, ov
         gap: 14,
       }}
       showsVerticalScrollIndicator={false}
+      refreshControl={
+        refresh ? (
+          <RefreshControl refreshing={refresh.refreshing} onRefresh={refresh.onRefresh} tintColor={theme.colors.primary} colors={[theme.colors.primary]} />
+        ) : undefined
+      }
     >
       {title ? (
         <View style={{ gap: 2 }}>

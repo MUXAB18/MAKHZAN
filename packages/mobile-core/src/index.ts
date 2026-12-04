@@ -28,3 +28,21 @@ export { theme, spacing, radii, fonts, shadows, typography, TOUCH_TARGET } from 
 export { useSessionStore } from './stores/session-store';
 export { default as NotFoundScreen } from './screens/system/not-found';
 export { AppErrorScreen } from './screens/system/error-screen';
+
+// Live marketplace data (products, quotations, orders, chat, notifications) for both apps.
+export * from './features/marketplace/hooks';
+
+// Types the apps need without depending on @makhzan/shared directly.
+export type {
+  ConversationView,
+  CreateQuotationRequest,
+  Incoterm,
+  MessageView,
+  NotificationView,
+  OrderStatus,
+  OrderView,
+  ProductCategory,
+  ProductView,
+  QuotationStatus,
+  QuotationView,
+} from '@makhzan/shared';
